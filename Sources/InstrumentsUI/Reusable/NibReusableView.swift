@@ -1,7 +1,7 @@
 //
-//  Reusable.swift
+//  NibReusableView.swift
 //
-//  Copyright © 2022 Aleksei Zaikin.
+//  Copyright © 2026 Aleksei Zaikin.
 //
 //  Permission is hereby granted, free of charge, to any person obtaining a copy
 //  of this software and associated documentation files (the "Software"), to deal
@@ -24,30 +24,10 @@
 
 import UIKit
 
-public enum Reusable<View: UIView> {
-   case `class`(reuseID: String)
-   case nib(reuseID: String, nibName: String, nibBundle: Bundle?)
+public protocol NibReusableView where Self: UIView {
+   static var reuseIdentifier: String { get }
 
-   // MARK: - Factory
+   static var nibName: String { get }
 
-   public static func makeClass(reuseID: String = "\(View.self)") -> Reusable<View> {
-      .class(reuseID: reuseID)
-   }
-
-   public static func makeNib(
-      reuseID: String = "\(View.self)",
-      nibName: String = "\(View.self)",
-      nibBundle: Bundle = Bundle(for: View.self)
-   ) -> Reusable<View> {
-      return .nib(reuseID: reuseID, nibName: nibName, nibBundle: nibBundle)
-   }
-
-   // MARK: - Accessors
-
-   public var reuseID: String {
-      switch self {
-         case let .class(reuseID), let .nib(reuseID, _, _):
-            return reuseID
-      }
-   }
+   static var nibBundle: Bundle { get }
 }

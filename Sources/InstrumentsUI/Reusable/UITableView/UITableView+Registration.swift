@@ -25,25 +25,39 @@
 import UIKit
 
 extension UITableView {
-   public func registerReusableCell<Cell: UITableViewCell>(_ reusableCell: Reusable<Cell>) {
-      switch reusableCell {
-         case let .class(reuseID):
-            register(Cell.self, forCellReuseIdentifier: reuseID)
-         case let .nib(reuseID, nibName, nibBundle):
-            let nib = UINib(nibName: nibName, bundle: nibBundle)
-            register(nib, forCellReuseIdentifier: reuseID)
-      }
+   public func registerReusableCell<Cell: UITableViewCell & ReusableView>(
+      _ reusableCell: Cell.Type
+   ) {
+      register(reusableCell, forCellReuseIdentifier: reusableCell.reuseIdentifier)
    }
 
-   public func registerReusableHeaderFooter<HeaderFooter: UITableViewHeaderFooterView>(
-      _ reusableHeaderFooter: Reusable<HeaderFooter>
+   public func registerReusableCell<Cell: UITableViewCell & NibReusableView>(
+      _ reusableCell: Cell.Type
    ) {
-      switch reusableHeaderFooter {
-         case let .class(reuseID):
-            register(HeaderFooter.self, forHeaderFooterViewReuseIdentifier: reuseID)
-         case let .nib(reuseID, nibName, nibBundle):
-            let nib = UINib(nibName: nibName, bundle: nibBundle)
-            register(nib, forHeaderFooterViewReuseIdentifier: reuseID)
-      }
+      let nib = UINib(nibName: reusableCell.nibName, bundle: reusableCell.nibBundle)
+      register(nib, forCellReuseIdentifier: reusableCell.reuseIdentifier)
+   }
+
+   public func registerReusableHeaderFooter<
+      HeaderFooter: UITableViewHeaderFooterView & ReusableView
+   >(
+      _ reusableHeaderFooter: HeaderFooter.Type
+   ) {
+      register(
+         reusableHeaderFooter,
+         forHeaderFooterViewReuseIdentifier: reusableHeaderFooter.reuseIdentifier
+      )
+   }
+
+   public func registerReusableHeaderFooter<
+      HeaderFooter: UITableViewHeaderFooterView & NibReusableView
+   >(
+      _ reusableHeaderFooter: HeaderFooter.Type
+   ) {
+      let nib = UINib(nibName: reusableHeaderFooter.nibName, bundle: reusableHeaderFooter.nibBundle)
+      register(
+         nib,
+         forHeaderFooterViewReuseIdentifier: reusableHeaderFooter.reuseIdentifier
+      )
    }
 }

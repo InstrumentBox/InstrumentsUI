@@ -25,34 +25,45 @@
 import UIKit
 
 extension UICollectionView {
-   public func registerReusableCell<Cell: UICollectionViewCell>(_ reusableCell: Reusable<Cell>) {
-      switch reusableCell {
-         case let .class(reuseID):
-            register(Cell.self, forCellWithReuseIdentifier: reuseID)
-         case let .nib(reuseID, nibName, nibBundle):
-            let nib = UINib(nibName: nibName, bundle: nibBundle)
-            register(nib, forCellWithReuseIdentifier: reuseID)
-      }
+   public func registerReusableCell<Cell: UICollectionViewCell & ReusableView>(
+      _ reusableCell: Cell.Type
+   ) {
+      register(reusableCell, forCellWithReuseIdentifier: reusableCell.reuseIdentifier)
    }
 
-   public func registerReusableSupplementaryView<SupplementaryView: UICollectionReusableView>(
-      _ reusableSupplementaryView: Reusable<SupplementaryView>,
+   public func registerReusableCell<Cell: UICollectionViewCell & NibReusableView>(
+      _ reusableCell: Cell.Type
+   ) {
+      let nib = UINib(nibName: reusableCell.nibName, bundle: reusableCell.nibBundle)
+      register(nib, forCellWithReuseIdentifier: reusableCell.reuseIdentifier)
+   }
+
+   public func registerReusableSupplementaryView<
+      SupplementaryView: UICollectionReusableView & ReusableView>(
+      _ reusableSupplementaryView: SupplementaryView.Type,
       ofKind kind: String
    ) {
-      switch reusableSupplementaryView {
-         case let .class(reuseID):
-            register(
-               SupplementaryView.self,
-               forSupplementaryViewOfKind: kind,
-               withReuseIdentifier: reuseID
-            )
-         case let .nib(reuseID, nibName, nibBundle):
-            let nib = UINib(nibName: nibName, bundle: nibBundle)
-            register(
-               nib,
-               forSupplementaryViewOfKind: kind,
-               withReuseIdentifier: reuseID
-            )
-      }
+      register(
+         reusableSupplementaryView,
+         forSupplementaryViewOfKind: kind,
+         withReuseIdentifier: reusableSupplementaryView.reuseIdentifier
+      )
+   }
+
+   public func registerReusableSupplementaryView<
+      SupplementaryView: UICollectionReusableView & NibReusableView
+   >(
+      _ reusableSupplementaryView: SupplementaryView.Type,
+      ofKind kind: String
+   ) {
+      let nib = UINib(
+         nibName: reusableSupplementaryView.nibName,
+         bundle: reusableSupplementaryView.nibBundle
+      )
+      register(
+         nib,
+         forSupplementaryViewOfKind: kind,
+         withReuseIdentifier: reusableSupplementaryView.reuseIdentifier
+      )
    }
 }

@@ -25,35 +25,77 @@
 import UIKit
 
 extension UICollectionView {
-   public func dequeueReusableCell<Cell: UICollectionViewCell>(
-      _ reusableCell: Reusable<Cell>,
+   public func dequeueReusableCell<Cell: UICollectionViewCell & ReusableView>(
+      _ reusableCell: Cell.Type,
       for indexPath: IndexPath
    ) -> Cell {
-      let anyCell = dequeueReusableCell(withReuseIdentifier: reusableCell.reuseID, for: indexPath)
+      _dequeueReusableCell(with: reusableCell.reuseIdentifier, for: indexPath)
+   }
+
+   public func dequeueReusableCell<Cell: UICollectionViewCell & NibReusableView>(
+      _ reusableCell: Cell.Type,
+      for indexPath: IndexPath
+   ) -> Cell {
+      _dequeueReusableCell(with: reusableCell.reuseIdentifier, for: indexPath)
+   }
+
+   private func _dequeueReusableCell<Cell: UICollectionViewCell>(
+      with reuseIdentifier: String,
+      for indexPath: IndexPath
+   ) -> Cell {
+      let anyCell = dequeueReusableCell(withReuseIdentifier: reuseIdentifier, for: indexPath)
       guard let cell = anyCell as? Cell else {
          let expected = "expected \(Cell.self)"
          let received = "received \(type(of: anyCell))"
-         assert(false, "Couldn't dequeue cell: \(expected) but \(received)")
+         assertionFailure("Couldn't dequeue cell: \(expected) but \(received)")
          return Cell(frame: .zero)
       }
 
       return cell
    }
 
-   public func dequeueReusableSupplementaryView<SupplementaryView: UICollectionReusableView>(
-      _ reusableSupplementaryView: Reusable<SupplementaryView>,
+   public func dequeueReusableSupplementaryView<
+      SupplementaryView: UICollectionReusableView & ReusableView
+   >(
+      _ reusableSupplementaryView: SupplementaryView.Type,
+      ofKind kind: String,
+      for indexPath: IndexPath
+   ) -> SupplementaryView {
+      _dequeueReusableSupplementaryView(
+         with: reusableSupplementaryView.reuseIdentifier,
+         ofKind: kind,
+         for: indexPath
+      )
+   }
+
+   public func dequeueReusableSupplementaryView<
+      SupplementaryView: UICollectionReusableView & NibReusableView
+   >(
+      _ reusableSupplementaryView: SupplementaryView.Type,
+      ofKind kind: String,
+      for indexPath: IndexPath
+   ) -> SupplementaryView {
+      _dequeueReusableSupplementaryView(
+         with: reusableSupplementaryView.reuseIdentifier,
+         ofKind: kind,
+         for: indexPath
+      )
+   }
+
+   private func _dequeueReusableSupplementaryView<SupplementaryView: UICollectionReusableView>(
+      with reuseIdentifier: String,
       ofKind kind: String,
       for indexPath: IndexPath
    ) -> SupplementaryView {
       let anySupplementaryView = dequeueReusableSupplementaryView(
          ofKind: kind,
-         withReuseIdentifier: reusableSupplementaryView.reuseID,
+         withReuseIdentifier: reuseIdentifier,
          for: indexPath
       )
       guard let supplementaryView = anySupplementaryView as? SupplementaryView else {
          let expected = "expected \(SupplementaryView.self)"
          let received = "received \(type(of: anySupplementaryView))"
-         assert(false, "Couldn't dequeue supplementary view: \(expected) but \(received)")
+         assertionFailure("Couldn't dequeue supplementary view: \(expected) but \(received)")
          return SupplementaryView(frame: .zero)
       }
 

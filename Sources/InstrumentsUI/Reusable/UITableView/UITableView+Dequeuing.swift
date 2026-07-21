@@ -25,32 +25,65 @@
 import UIKit
 
 extension UITableView {
-   public func dequeueReusableCell<Cell: UITableViewCell>(
-      _ reusableCell: Reusable<Cell>,
+   public func dequeueReusableCell<Cell: UITableViewCell & ReusableView>(
+      _ reusableCell: Cell.Type,
       for indexPath: IndexPath
    ) -> Cell {
-      let anyCell = dequeueReusableCell(withIdentifier: reusableCell.reuseID, for: indexPath)
+      _dequeueReusableCell(with: reusableCell.reuseIdentifier, for: indexPath)
+   }
+
+   public func dequeueReusableCell<Cell: UITableViewCell & NibReusableView>(
+      _ reusableCell: Cell.Type,
+      for indexPath: IndexPath
+   ) -> Cell {
+      _dequeueReusableCell(with: reusableCell.reuseIdentifier, for: indexPath)
+   }
+
+   private func _dequeueReusableCell<Cell: UITableViewCell>(
+      with reuseIdentifier: String,
+      for indexPath: IndexPath
+   ) -> Cell {
+      let anyCell = dequeueReusableCell(
+         withIdentifier: reuseIdentifier,
+         for: indexPath
+      )
       guard let cell = anyCell as? Cell else {
          let expected = "expected \(Cell.self)"
          let received = "received \(type(of: anyCell))"
-         assert(false, "Couldn't dequeue cell: \(expected) but \(received)")
-         return Cell(style: .default, reuseIdentifier: reusableCell.reuseID)
+         assertionFailure("Couldn't dequeue cell: \(expected) but \(received)")
+         return Cell(style: .default, reuseIdentifier: reuseIdentifier)
       }
 
       return cell
    }
 
-   public func dequeueReusableHeaderFooter<HeaderFooter: UITableViewHeaderFooterView>(
-      _ reusableHeaderFooter: Reusable<HeaderFooter>
+   public func dequeueReusableHeaderFooter<
+      HeaderFooter: UITableViewHeaderFooterView & ReusableView
+   >(
+      _ reusableHeaderFooter: HeaderFooter.Type
+   ) -> HeaderFooter {
+      _dequeueReusableHeaderFooter(with: reusableHeaderFooter.reuseIdentifier)
+   }
+
+   public func dequeueReusableHeaderFooter<
+      HeaderFooter: UITableViewHeaderFooterView & NibReusableView
+   >(
+      _ reusableHeaderFooter: HeaderFooter.Type
+   ) -> HeaderFooter {
+      _dequeueReusableHeaderFooter(with: reusableHeaderFooter.reuseIdentifier)
+   }
+
+   private func _dequeueReusableHeaderFooter<HeaderFooter: UITableViewHeaderFooterView>(
+      with reuseIdentifier: String
    ) -> HeaderFooter {
       let anyHeaderFooter = dequeueReusableHeaderFooterView(
-         withIdentifier: reusableHeaderFooter.reuseID
+         withIdentifier: reuseIdentifier
       )
       guard let headerFooter = anyHeaderFooter as? HeaderFooter else {
          let expected = "expected \(HeaderFooter.self)"
          let received = "received \(type(of: anyHeaderFooter))"
-         assert(false, "Couldn't dequeue header footer: \(expected) but \(received)")
-         return HeaderFooter(reuseIdentifier: reusableHeaderFooter.reuseID)
+         assertionFailure("Couldn't dequeue header footer: \(expected) but \(received)")
+         return HeaderFooter(reuseIdentifier: reuseIdentifier)
       }
 
       return headerFooter
