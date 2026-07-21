@@ -22,9 +22,13 @@
 //  THE SOFTWARE.
 //
 
+#if canImport(UIKit)
+
 import UIKit
 
 @MainActor
 public func activateConstraints(@ConstraintsBuilder _ constraints: () -> [NSLayoutConstraint]) {
    NSLayoutConstraint.activate(constraints())
 }
+
+#endif

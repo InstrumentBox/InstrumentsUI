@@ -22,6 +22,8 @@
 //  THE SOFTWARE.
 //
 
+#if canImport(UIKit)
+
 import UIKit
 
 @objc
@@ -45,3 +47,5 @@ public protocol RootControllerDelegate: NSObjectProtocol {
       didShow contentViewController: UIViewController?
    )
 }
+
+#endif

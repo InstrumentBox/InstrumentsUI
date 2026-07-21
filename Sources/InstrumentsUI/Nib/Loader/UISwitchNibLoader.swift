@@ -22,6 +22,8 @@
 //  THE SOFTWARE.
 //
 
+#if canImport(UIKit)
+
 import UIKit
 
 open class UISwitchNibLoader<Switch: UISwitch & NibLoadableView>: UIControlNibLoader<Switch> {
@@ -31,3 +33,5 @@ open class UISwitchNibLoader<Switch: UISwitch & NibLoadableView>: UIControlNibLo
       view.isOn = ibView.isOn
    }
 }
+
+#endif

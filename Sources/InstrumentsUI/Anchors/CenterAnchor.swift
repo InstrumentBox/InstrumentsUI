@@ -22,6 +22,8 @@
 //  THE SOFTWARE.
 //
 
+#if canImport(UIKit)
+
 import UIKit
 
 @MainActor
@@ -49,3 +51,5 @@ public struct CenterAnchor {
       return constraints
    }
 }
+
+#endif

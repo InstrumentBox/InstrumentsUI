@@ -22,6 +22,8 @@
 //  THE SOFTWARE.
 //
 
+#if canImport(UIKit)
+
 import UIKit
 
 @MainActor
@@ -69,3 +71,5 @@ public struct EdgesAnchor {
       return constraints
    }
 }
+
+#endif

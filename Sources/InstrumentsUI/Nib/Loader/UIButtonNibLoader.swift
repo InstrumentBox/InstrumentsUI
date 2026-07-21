@@ -22,6 +22,8 @@
 //  THE SOFTWARE.
 //
 
+#if canImport(UIKit)
+
 import UIKit
 
 open class UIButtonNibLoader<Button: UIButton & NibLoadableView>: UIControlNibLoader<Button> {
@@ -49,3 +51,5 @@ open class UIButtonNibLoader<Button: UIButton & NibLoadableView>: UIControlNibLo
       }
    }
 }
+
+#endif

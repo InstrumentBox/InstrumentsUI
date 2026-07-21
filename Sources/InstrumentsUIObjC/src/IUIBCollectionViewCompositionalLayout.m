@@ -22,6 +22,8 @@
 //  THE SOFTWARE.
 //
 
+#if __has_include(<UIKit/UIKit.h>)
+
 #import "IUIBCollectionViewCompositionalLayout.h"
 
 @interface IUIBCollectionViewCompositionalLayout ()
@@ -76,3 +78,5 @@
 }
 
 @end
+
+#endif

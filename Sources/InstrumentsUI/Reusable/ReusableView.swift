@@ -22,8 +22,12 @@
 //  THE SOFTWARE.
 //
 
+#if canImport(UIKit)
+
 import UIKit
 
 public protocol ReusableView where Self: UIView {
    static var reuseIdentifier: String { get }
 }
+
+#endif

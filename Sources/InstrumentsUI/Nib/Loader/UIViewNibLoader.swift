@@ -22,6 +22,8 @@
 //  THE SOFTWARE.
 //
 
+#if canImport(UIKit)
+
 import UIKit
 
 @MainActor
@@ -80,3 +82,5 @@ open class UIViewNibLoader<View: NibLoadableView> {
       NSLayoutConstraint.activate(view.edgesAnchor.constraints(equalTo: ibView.edgesAnchor))
    }
 }
+
+#endif

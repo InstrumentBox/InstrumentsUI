@@ -22,6 +22,8 @@
 //  THE SOFTWARE.
 //
 
+#if canImport(UIKit)
+
 import UIKit
 
 extension UICollectionView {
@@ -30,3 +32,5 @@ extension UICollectionView {
       return indexPathForItem(at: point)
    }
 }
+
+#endif

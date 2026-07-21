@@ -22,6 +22,10 @@
 //  THE SOFTWARE.
 //
 
+#if canImport(UIKit)
+
 import UIKit
 
 extension UITableView: BackgroundViewTrait { }
+
+#endif

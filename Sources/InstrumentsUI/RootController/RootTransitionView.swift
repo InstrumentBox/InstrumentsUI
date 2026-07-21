@@ -22,6 +22,8 @@
 //  THE SOFTWARE.
 //
 
+#if canImport(UIKit)
+
 import UIKit
 
 class RootTransitionView: UIView {
@@ -34,3 +36,5 @@ class RootTransitionView: UIView {
 
    required init?(coder: NSCoder) { nil }
 }
+
+#endif

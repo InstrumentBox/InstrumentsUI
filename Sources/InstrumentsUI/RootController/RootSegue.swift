@@ -22,6 +22,8 @@
 //  THE SOFTWARE.
 //
 
+#if canImport(UIKit)
+
 import UIKit
 
 public class RootSegue: UIStoryboardSegue {
@@ -35,3 +37,5 @@ public class RootSegue: UIStoryboardSegue {
       rootController.setContentViewController(destination, animated: UIView.areAnimationsEnabled)
    }
 }
+
+#endif

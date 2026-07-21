@@ -22,6 +22,8 @@
 //  THE SOFTWARE.
 //
 
+#if canImport(UIKit)
+
 import UIKit
 
 @MainActor
@@ -52,3 +54,5 @@ extension AnchorsTrait {
       CenterAnchor(anchorsTrait: self)
    }
 }
+
+#endif

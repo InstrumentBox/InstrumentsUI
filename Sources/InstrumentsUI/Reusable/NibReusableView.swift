@@ -22,6 +22,8 @@
 //  THE SOFTWARE.
 //
 
+#if canImport(UIKit)
+
 import UIKit
 
 public protocol NibReusableView where Self: UIView {
@@ -31,3 +33,5 @@ public protocol NibReusableView where Self: UIView {
 
    static var nibBundle: Bundle { get }
 }
+
+#endif

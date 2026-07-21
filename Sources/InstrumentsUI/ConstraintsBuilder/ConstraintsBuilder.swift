@@ -22,6 +22,8 @@
 //  THE SOFTWARE.
 //
 
+#if canImport(UIKit)
+
 import UIKit
 
 @resultBuilder
@@ -62,3 +64,5 @@ public struct ConstraintsBuilder {
       components
    }
 }
+
+#endif

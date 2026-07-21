@@ -22,6 +22,8 @@
 //  THE SOFTWARE.
 //
 
+#if canImport(UIKit)
+
 extension EdgesAnchor {
    @MainActor
    public struct Edges: OptionSet {
@@ -47,3 +49,5 @@ extension EdgesAnchor {
       public static let allButTrailing: Edges = [.top, .leading, .bottom]
    }
 }
+
+#endif

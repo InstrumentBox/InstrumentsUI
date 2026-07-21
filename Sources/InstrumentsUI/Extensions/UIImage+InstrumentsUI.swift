@@ -22,6 +22,8 @@
 //  THE SOFTWARE.
 //
 
+#if canImport(UIKit)
+
 import UIKit
 
 extension UIImage {
@@ -40,3 +42,5 @@ extension UIImage {
       }
    }
 }
+
+#endif

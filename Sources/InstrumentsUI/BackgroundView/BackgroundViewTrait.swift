@@ -22,6 +22,8 @@
 //  THE SOFTWARE.
 //
 
+#if canImport(UIKit)
+
 import UIKit
 
 public protocol BackgroundViewTrait where Self: UIView {
@@ -45,3 +47,5 @@ extension BackgroundViewTrait {
       )
    }
 }
+
+#endif

@@ -22,6 +22,8 @@
 //  THE SOFTWARE.
 //
 
+#if canImport(UIKit)
+
 import UIKit
 
 @IBDesignable
@@ -88,3 +90,5 @@ open class GradientView: UIView {
       layer.endPoint = endPoint
    }
 }
+
+#endif

@@ -22,6 +22,8 @@
 //  THE SOFTWARE.
 //
 
+#if canImport(UIKit)
+
 import UIKit
 
 @objc
@@ -47,3 +49,5 @@ public class RootTransitionProperties: NSObject {
       )
    }
 }
+
+#endif

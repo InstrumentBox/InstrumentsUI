@@ -22,6 +22,8 @@
 //  THE SOFTWARE.
 //
 
+#if canImport(UIKit)
+
 import UIKit
 
 extension UIBarButtonItem {
@@ -29,3 +31,5 @@ extension UIBarButtonItem {
       UIBarButtonItem(title: "", style: .plain, target: nil, action: nil)
    }
 }
+
+#endif

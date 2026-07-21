@@ -22,6 +22,8 @@
 //  THE SOFTWARE.
 //
 
+#if canImport(UIKit)
+
 import UIKit
 
 open class UITextFieldNibLoader<TextField: UITextField & NibLoadableView>: UIControlNibLoader<TextField> {
@@ -47,3 +49,5 @@ open class UITextFieldNibLoader<TextField: UITextField & NibLoadableView>: UICon
       view.clearButtonMode = ibView.clearButtonMode
    }
 }
+
+#endif

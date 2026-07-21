@@ -22,6 +22,8 @@
 //  THE SOFTWARE.
 //
 
+#if canImport(UIKit)
+
 import UIKit
 
 public protocol StoryboardInstantiatable where Self: UIViewController {
@@ -71,3 +73,5 @@ extension StoryboardInstantiatable {
       return viewController
    }
 }
+
+#endif

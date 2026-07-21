@@ -22,9 +22,15 @@
 //  THE SOFTWARE.
 //
 
+#if canImport(UIKit)
 import UIKit
+public typealias IUColor = UIColor
+#else
+import AppKit
+public typealias IUColor = NSColor
+#endif
 
-extension UIColor {
+extension IUColor {
    public convenience init(red: UInt8, green: UInt8, blue: UInt8, alpha: CGFloat = 1.0) {
       self.init(
          red: CGFloat(red) / 255.0,
@@ -84,16 +90,20 @@ extension UIColor {
       )
    }
 
-   public func withBrightnessFactor(_ factor: CGFloat) -> UIColor {
+   public func withBrightnessFactor(_ factor: CGFloat) -> IUColor {
       var h: CGFloat = 0.0
       var s: CGFloat = 0.0
       var b: CGFloat = 0.0
       var a: CGFloat = 0.0
 
+#if canImport(UIKit)
       guard self.getHue(&h, saturation: &s, brightness: &b, alpha: &a) else {
          return self
       }
+#else
+      getHue(&h, saturation: &s, brightness: &b, alpha: &a)
+#endif
 
-      return UIColor(hue: h, saturation: s, brightness: b * factor, alpha: a)
+      return IUColor(hue: h, saturation: s, brightness: b * factor, alpha: a)
    }
 }

@@ -22,6 +22,8 @@
 //  THE SOFTWARE.
 //
 
+#if canImport(UIKit)
+
 import UIKit
 
 extension UIStoryboard {
@@ -42,3 +44,5 @@ extension UIStoryboard {
       public static let root = UIStoryboard.Name("Root")
    }
 }
+
+#endif

@@ -22,6 +22,8 @@
 //  THE SOFTWARE.
 //
 
+#if canImport(UIKit)
+
 import UIKit
 
 @IBDesignable
@@ -74,3 +76,5 @@ open class SketchShadowView: UIView {
       layer.shadowPath = UIBezierPath(rect: bounds.insetBy(dx: delta, dy: delta)).cgPath
    }
 }
+
+#endif

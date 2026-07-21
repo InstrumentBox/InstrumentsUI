@@ -22,6 +22,8 @@
 //  THE SOFTWARE.
 //
 
+#if canImport(UIKit)
+
 import UIKit
 
 extension String {
@@ -56,3 +58,5 @@ extension String {
       (self as NSString).variantFittingPresentationWidth(width)
    }
 }
+
+#endif

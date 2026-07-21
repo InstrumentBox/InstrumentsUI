@@ -22,6 +22,8 @@
 //  THE SOFTWARE.
 //
 
+#if canImport(UIKit)
+
 import UIKit
 
 extension UIEdgeInsets {
@@ -100,3 +102,5 @@ extension NSDirectionalEdgeInsets {
       NSDirectionalEdgeInsets(top: top, leading: leading, bottom: bottom, trailing: trailing)
    }
 }
+
+#endif

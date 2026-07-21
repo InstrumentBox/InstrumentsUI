@@ -22,6 +22,8 @@
 //  THE SOFTWARE.
 //
 
+#if canImport(UIKit)
+
 import UIKit
 
 extension UITableView {
@@ -61,3 +63,5 @@ extension UITableView {
       )
    }
 }
+
+#endif

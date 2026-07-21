@@ -22,6 +22,8 @@
 //  THE SOFTWARE.
 //
 
+#if canImport(UIKit)
+
 import UIKit
 
 extension UIButton {
@@ -33,3 +35,5 @@ extension UIButton {
       setBackgroundImage(color.flatMap { .fromColor($0, isOpaque: isOpaque) }, for: state)
    }
 }
+
+#endif

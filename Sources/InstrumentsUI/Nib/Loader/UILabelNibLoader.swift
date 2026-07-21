@@ -22,6 +22,8 @@
 //  THE SOFTWARE.
 //
 
+#if canImport(UIKit)
+
 import UIKit
 
 open class UILabelNibLoader<Label: UILabel & NibLoadableView>: UIViewNibLoader<Label> {
@@ -40,3 +42,5 @@ open class UILabelNibLoader<Label: UILabel & NibLoadableView>: UIViewNibLoader<L
       view.textColor = originalTextColor
    }
 }
+
+#endif

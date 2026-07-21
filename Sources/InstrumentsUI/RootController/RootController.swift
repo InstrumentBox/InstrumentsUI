@@ -22,6 +22,8 @@
 //  THE SOFTWARE.
 //
 
+#if canImport(UIKit)
+
 import UIKit
 
 open class RootController: UIViewController {
@@ -133,3 +135,5 @@ open class RootController: UIViewController {
       )
    }
 }
+
+#endif

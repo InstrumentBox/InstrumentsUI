@@ -22,6 +22,8 @@
 //  THE SOFTWARE.
 //
 
+#if canImport(UIKit)
+
 import UIKit
 
 extension UICollectionView {
@@ -102,3 +104,5 @@ extension UICollectionView {
       return supplementaryView
    }
 }
+
+#endif

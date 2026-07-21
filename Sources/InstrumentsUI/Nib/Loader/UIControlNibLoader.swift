@@ -22,6 +22,8 @@
 //  THE SOFTWARE.
 //
 
+#if canImport(UIKit)
+
 import UIKit
 
 open class UIControlNibLoader<Control: UIControl & NibLoadableView>: UIViewNibLoader<Control> {
@@ -33,3 +35,5 @@ open class UIControlNibLoader<Control: UIControl & NibLoadableView>: UIViewNibLo
       view.isSelected = ibView.isSelected
    }
 }
+
+#endif

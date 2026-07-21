@@ -24,21 +24,41 @@
 //  THE SOFTWARE.
 //
 
-
+import CompilerPluginSupport
 import PackageDescription
 
 let package = Package(
    name: "InstrumentsUI",
    platforms: [
       .iOS(.v13),
+      .macOS(.v10_15),
+      .macCatalyst(.v13),
       .tvOS(.v13),
-      .macCatalyst(.v13)
+      .watchOS(.v6)
    ],
    products: [
       .library(name: "InstrumentsUI", targets: ["InstrumentsUI"]),
    ],
+   dependencies: [
+      .package(url: "https://github.com/apple/swift-syntax.git", from: "600.0.0")
+   ],
    targets: [
-      .target(name: "InstrumentsUI", dependencies: ["InstrumentsUIObjC"]),
-      .target(name: "InstrumentsUIObjC")
+      .target(name: "InstrumentsUI", dependencies: ["InstrumentsUIMacros", "InstrumentsUIObjC"]),
+      .target(name: "InstrumentsUIObjC", packageAccess: true),
+      .macro(
+         name: "InstrumentsUIMacros",
+         dependencies: [
+            .product(name: "SwiftSyntaxMacros", package: "swift-syntax"),
+            .product(name: "SwiftCompilerPlugin", package: "swift-syntax")
+         ]
+      ),
+      .testTarget(
+         name: "InstrumentsUITests",
+         dependencies: [
+            "InstrumentsUI",
+            "InstrumentsUIMacros",
+            .product(name: "SwiftSyntaxMacrosTestSupport", package: "swift-syntax")
+         ]
+      )
    ]
 )

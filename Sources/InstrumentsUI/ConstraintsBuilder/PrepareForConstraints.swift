@@ -22,6 +22,8 @@
 //  THE SOFTWARE.
 //
 
+#if canImport(UIKit)
+
 import UIKit
 
 /// Sets `translatesAutoresizingMaskIntoConstraints` property of each passed view to `false`.
@@ -34,3 +36,5 @@ public func prepareForConstraints(_ views: UIView...) {
       view.translatesAutoresizingMaskIntoConstraints = false
    }
 }
+
+#endif

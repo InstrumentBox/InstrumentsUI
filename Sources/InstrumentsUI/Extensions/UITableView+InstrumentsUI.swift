@@ -22,6 +22,8 @@
 //  THE SOFTWARE.
 //
 
+#if canImport(UIKit)
+
 import UIKit
 
 extension UITableView {
@@ -30,3 +32,5 @@ extension UITableView {
       return indexPathForRow(at: point)
    }
 }
+
+#endif

@@ -22,6 +22,8 @@
 //  THE SOFTWARE.
 //
 
+#if canImport(UIKit)
+
 import UIKit
 
 public protocol NibLoadableView where Self: UIView {
@@ -51,3 +53,5 @@ extension NibLoadableView {
       return view
    }
 }
+
+#endif

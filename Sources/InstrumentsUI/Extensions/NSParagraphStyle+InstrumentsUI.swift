@@ -22,6 +22,8 @@
 //  THE SOFTWARE.
 //
 
+#if canImport(UIKit)
+
 import UIKit
 
 extension NSParagraphStyle {
@@ -31,3 +33,5 @@ extension NSParagraphStyle {
       return style.copy() as! NSParagraphStyle
    }
 }
+
+#endif
