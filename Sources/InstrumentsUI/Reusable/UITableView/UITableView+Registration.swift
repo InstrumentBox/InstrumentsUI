@@ -27,12 +27,40 @@
 import UIKit
 
 extension UITableView {
+   // MARK: - Cell - Class
+   
+   /// Registers a cell class to use in creating new table cells. Cell must conform to
+   /// ``ReusableView`` protocol.
+   ///
+   /// - Parameters:
+   ///   - reusableCell: The class of a cell that you want to use in the
+   ///                   table (must be a UITableViewCell subclass).
    public func registerReusableCell<Cell: UITableViewCell & ReusableView>(
       _ reusableCell: Cell.Type
    ) {
       register(reusableCell, forCellReuseIdentifier: reusableCell.reuseIdentifier)
    }
 
+   /// /// Registers multiple cell classes to use in creating new table cells. Cells must conform to
+   /// ``ReusableView`` protocol.
+   ///
+   /// - Parameters:
+   ///   - reusableCells: Classes of a cells that you want to use in the
+   ///                    table (must be a UITableViewCell subclasses).
+   public func registerReusableCells<each Cell: UITableViewCell & ReusableView>(
+      _ reusableCells: repeat (each Cell).Type
+   ) {
+      repeat registerReusableCell(each reusableCells)
+   }
+
+   // MARK: - Cell - Nib
+
+   /// Registers a nib object that contains a cell with the table view under a specified identifier.
+   /// Cell must conform to ``NibReusableView`` protocol.
+   ///
+   /// - Parameters:
+   ///   - reusableCell: The class of a cell contained in a nib that you want to use in the
+   ///                   table (must be a UITableViewCell subclass).
    public func registerReusableCell<Cell: UITableViewCell & NibReusableView>(
       _ reusableCell: Cell.Type
    ) {
@@ -40,6 +68,27 @@ extension UITableView {
       register(nib, forCellReuseIdentifier: reusableCell.reuseIdentifier)
    }
 
+   /// Registers multiple nib objects that contain cells with the table view under a specified
+   /// identifiers. Cells must conform to ``NibReusableView`` protocol.
+   ///
+   /// - Parameters:
+   ///   - reusableCells: Classes of cells contained in a nibs that you want to use in the
+   ///                    table (must be a UITableViewCell subclasses).
+   public func registerReusableCells<each Cell: UITableViewCell & NibReusableView>(
+      _ reusableCells: repeat (each Cell).Type
+   ) {
+      repeat registerReusableCell(each reusableCells)
+   }
+
+   // MARK: - HeaderFooter - Class
+   
+   /// Registers a class to use in creating new table header or footer views. Class must conform
+   /// to ``ReusableView`` protocol.
+   ///
+   /// - Parameters:
+   ///   - reusableHeaderFooter: The class of the header or footer view that you want to register.
+   ///                           You must specify either UITableViewHeaderFooterView or a subclass
+   ///                           of it.
    public func registerReusableHeaderFooter<
       HeaderFooter: UITableViewHeaderFooterView & ReusableView
    >(
@@ -51,6 +100,30 @@ extension UITableView {
       )
    }
 
+   /// Registers multiple classes to use in creating new table header or footer views. Classes must
+   /// conform to ``ReusableView`` protocol.
+   ///
+   /// - Parameters:
+   ///   - reusableHeaderFooters: Class of the header or footer views that you want to register.
+   ///                            You must specify either UITableViewHeaderFooterView or a subclass
+   ///                            of it.
+   public func registerReusableHeadersFooters<
+      each HeaderFooter: UITableViewHeaderFooterView & ReusableView
+   >(
+      _ reusableHeaderFooters: repeat (each HeaderFooter).Type
+   ) {
+      repeat registerReusableHeaderFooter(each reusableHeaderFooters)
+   }
+
+   // MARK: - HeaderFooter - Nib
+   
+   /// Registers a nib object that contains a header or footer with the table view under a specified
+   /// identifier. Class must conform to ``NibReusableView`` protocol.
+   ///
+   /// - Parameters:
+   ///   - reusableHeaderFooter: Class of the header or footer view that you want to register.
+   ///                           You must specify either UITableViewHeaderFooterView or a subclass
+   ///                           of it.
    public func registerReusableHeaderFooter<
       HeaderFooter: UITableViewHeaderFooterView & NibReusableView
    >(
@@ -61,6 +134,21 @@ extension UITableView {
          nib,
          forHeaderFooterViewReuseIdentifier: reusableHeaderFooter.reuseIdentifier
       )
+   }
+
+   /// Registers multiple nib objects that contain headers or footers with the table view under
+   /// specified identifiers. Classes must conform to ``NibReusableView`` protocol.
+   ///
+   /// - Parameters:
+   ///   - reusableHeaderFooters: Classes of the header or footer views that you want to register.
+   ///                            You must specify either UITableViewHeaderFooterView or a
+   ///                            subclasses of it.
+   public func registerReusableHeadersFooters<
+      each HeaderFooter: UITableViewHeaderFooterView & NibReusableView
+   >(
+      _ reusableHeaderFooters: repeat (each HeaderFooter).Type
+   ) {
+      repeat registerReusableHeaderFooter(each reusableHeaderFooters)
    }
 }
 

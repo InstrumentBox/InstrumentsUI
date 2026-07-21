@@ -26,11 +26,16 @@
 
 import UIKit
 
+/// A protocol that describes any view that can be reused (e.g. in UITableView or UICollectionView)
+/// and contained in a nib in a specific bundle.
 public protocol NibReusableView where Self: UIView {
+   /// A string identifying a view object.
    static var reuseIdentifier: String { get }
-
+   
+   /// A name of nib file that contain a view object.
    static var nibName: String { get }
-
+   
+   /// A bundle that contain nib with a view object.
    static var nibBundle: Bundle { get }
 }
 

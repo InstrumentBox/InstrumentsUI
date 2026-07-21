@@ -27,12 +27,37 @@
 import UIKit
 
 extension UICollectionView {
+   // MARK: - Cell - Class
+   
+   /// Registers a class for use in creating new collection view cells. Cell must conform to
+   /// ``ReusableView`` protocol.
+   ///
+   /// - Parameters:
+   ///   - reusableCell: The class of a cell that you want to use in the collection view.
    public func registerReusableCell<Cell: UICollectionViewCell & ReusableView>(
       _ reusableCell: Cell.Type
    ) {
       register(reusableCell, forCellWithReuseIdentifier: reusableCell.reuseIdentifier)
    }
 
+   /// Registers multiple classes for use in creating new collection view cells. Cells must conform
+   /// to ``ReusableView`` protocol.
+   ///
+   /// - Parameters:
+   ///   - reusableCells: Classes of cells that you want to use in the collection view.
+   public func registerReusableCells<each Cell: UICollectionViewCell & ReusableView>(
+      _ reusableCells: repeat (each Cell).Type
+   ) {
+      repeat registerReusableCell(each reusableCells)
+   }
+
+   // MARK: - Cell - Nib
+
+   /// Registers a nib file for use in creating new collection view cells. Cell must conform to
+   /// ``NibReusableView`` protocol.
+   ///
+   /// - Parameters:
+   ///   - reusableCell: The class of a cell that you want to use in the collection view.
    public func registerReusableCell<Cell: UICollectionViewCell & NibReusableView>(
       _ reusableCell: Cell.Type
    ) {
@@ -40,6 +65,26 @@ extension UICollectionView {
       register(nib, forCellWithReuseIdentifier: reusableCell.reuseIdentifier)
    }
 
+   /// Registers multiple nib files for use in creating new collection view cells. Cells must
+   /// conform to ``NibReusableView`` protocol.
+   ///
+   /// - Parameters:
+   ///   - reusableCells: Classes of cells that you want to use in the collection view.
+   public func registerReusableCells<each Cell: UICollectionViewCell & NibReusableView>(
+      _ reusableCells: repeat (each Cell).Type
+   ) {
+      repeat registerReusableCell(each reusableCells)
+   }
+
+   // MARK: - SupplementaryView - Class
+   
+   /// Registers a class for use in creating supplementary views for the collection view. Class must
+   /// conform to ``ReusableView`` protocol.
+   ///
+   /// - Parameters:
+   ///   - reusableSupplementaryView: The class to use for the supplementary view.
+   ///   - kind: The kind of supplementary view to create. This value is defined by the layout
+   ///           object.
    public func registerReusableSupplementaryView<
       SupplementaryView: UICollectionReusableView & ReusableView>(
       _ reusableSupplementaryView: SupplementaryView.Type,
@@ -52,6 +97,32 @@ extension UICollectionView {
       )
    }
 
+   /// Registers multiple classes for use in creating supplementary views for the collection view.
+   /// Classes must conform to ``ReusableView`` protocol.
+   ///
+   /// All registered classes will be used as a supplementary view of the same kind.
+   ///
+   /// - Parameters:
+   ///   - reusableSupplementaryViews: Classes to use for the supplementary views.
+   ///   - kind: The kind of supplementary views to create. This value is defined by the layout
+   ///           object.
+   public func registerReusableSupplementaryViews<
+      each SupplementaryView: UICollectionReusableView & ReusableView>(
+      _ reusableSupplementaryViews: repeat (each SupplementaryView).Type,
+      ofKind kind: String
+   ) {
+      repeat registerReusableSupplementaryView(each reusableSupplementaryViews, ofKind: kind)
+   }
+
+   // MARK: - SupplementaryView - Nib
+   
+   /// Registers a nib file for use in creating supplementary views for the collection view. Class
+   /// must conform to ``NibReusableView`` protocol.
+   ///
+   /// - Parameters:
+   ///   - reusableSupplementaryView: The class to use for the supplementary view.
+   ///   - kind: The kind of supplementary views to create. This value is defined by the layout
+   ///           object.
    public func registerReusableSupplementaryView<
       SupplementaryView: UICollectionReusableView & NibReusableView
    >(
@@ -67,6 +138,23 @@ extension UICollectionView {
          forSupplementaryViewOfKind: kind,
          withReuseIdentifier: reusableSupplementaryView.reuseIdentifier
       )
+   }
+
+   /// Registers multiple nib files for use in creating supplementary views for the collection view.
+   /// Classes must conform to ``NibReusableView`` protocol.
+   ///
+   /// All registered classes will be used as a supplementary view of the same kind.
+   /// 
+   /// - Parameters:
+   ///   - reusableSupplementaryViews: Classes to use for the supplementary view.
+   ///   - kind: The kind of supplementary views to create. This value is defined by the layout
+   ///           object.
+   public func registerReusableSupplementaryView<
+      each SupplementaryView: UICollectionReusableView & NibReusableView>( 
+      _ reusableSupplementaryViews: repeat (each SupplementaryView).Type,
+      ofKind kind: String
+   ) {
+      repeat registerReusableSupplementaryView(each reusableSupplementaryViews, ofKind: kind)
    }
 }
 
