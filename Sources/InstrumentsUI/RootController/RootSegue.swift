@@ -29,9 +29,10 @@ import UIKit
 public class RootSegue: UIStoryboardSegue {
    public override func perform() {
       guard let rootController = source.rootController ?? source as? RootController else {
-         fatalError(
+         assertionFailure(
             "\(RootSegue.self) can only be performed if source has \(RootController.self) ancestor"
          )
+         return
       }
 
       rootController.setContentViewController(destination, animated: UIView.areAnimationsEnabled)

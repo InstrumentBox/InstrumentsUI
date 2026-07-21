@@ -67,7 +67,8 @@ extension StoryboardInstantiatable {
       guard let viewController = anyViewController as? Self else {
          let expected = "expected \(Self.self)"
          let received = "received \(type(of: anyViewController)))"
-         fatalError("Couldn't instantiate from \(storyboard): \(expected) but \(received)")
+         assertionFailure("Couldn't instantiate from \(storyboard): \(expected) but \(received)")
+         return Self(nibName: nil, bundle: nil)
       }
 
       return viewController
