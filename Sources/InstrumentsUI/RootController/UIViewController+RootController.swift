@@ -27,6 +27,7 @@
 import UIKit
 
 extension UIViewController {
+   @objc
    public var rootController: RootController? {
       if let controller = parent as? RootController {
          return controller

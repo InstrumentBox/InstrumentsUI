@@ -26,10 +26,54 @@
 
 import UIKit
 
+@objc(IURootController)
 open class RootController: UIViewController {
    @IBOutlet
-   open weak var delegate: RootControllerDelegate?
+   open weak var delegate: (any Delegate)?
 
+   private let _transitionView = RootTransitionView()
+   private var _contentViewController: UIViewController?
+
+   // MARK: - Init
+
+   @objc(initWithContentViewController:)
+   public init(contentViewController: UIViewController) {
+      super.init(nibName: nil, bundle: nil)
+
+      _contentViewController = contentViewController
+   }
+
+   @objc
+   public required init?(coder: NSCoder) {
+      super.init(coder: coder)
+   }
+
+   // MARK: - View Lifecycle
+
+   @objc
+   open override func loadView() {
+      view = UIView()
+
+      view.backgroundColor = nil
+      view.addSubview(_transitionView)
+      activateConstraints {
+         _transitionView.edgesAnchor.constraints(equalTo: view.edgesAnchor)
+      }
+
+      if let _contentViewController, _contentViewController.parent == nil {
+         addChild(_contentViewController)
+         _transitionView.addSubview(_contentViewController.view)
+         prepareForConstraints(_contentViewController.view)
+         activateConstraints {
+            _contentViewController.view.edgesAnchor.constraints(equalTo: _transitionView.edgesAnchor)
+         }
+         _contentViewController.didMove(toParent: self)
+      }
+   }
+
+   // MARK: - Content Controller Managing
+
+   @objc
    open var contentViewController: UIViewController? {
       get {
          _contentViewController
@@ -39,44 +83,7 @@ open class RootController: UIViewController {
       }
    }
 
-   private let transitionView = RootTransitionView()
-
-   private var _contentViewController: UIViewController?
-
-   // MARK: - Init
-
-   public init(contentViewController: UIViewController) {
-      super.init(nibName: nil, bundle: nil)
-
-      _contentViewController = contentViewController
-   }
-
-   public required init?(coder: NSCoder) {
-      super.init(coder: coder)
-   }
-
-   // MARK: - View Lifecycle
-
-   open override func viewDidLoad() {
-      super.viewDidLoad()
-
-      view.backgroundColor = nil
-      view.addSubview(transitionView)
-      NSLayoutConstraint.activate(transitionView.edgesAnchor.constraints(equalTo: view.edgesAnchor))
-
-      if let current = _contentViewController, current.parent == nil {
-         addChild(current)
-         transitionView.addSubview(current.view)
-         current.view.translatesAutoresizingMaskIntoConstraints = false
-         NSLayoutConstraint.activate(current.view.edgesAnchor.constraints(
-            equalTo: transitionView.edgesAnchor
-         ))
-         current.didMove(toParent: self)
-      }
-   }
-
-   // MARK: - Content Controller Managing
-
+   @objc(setContentViewController:animated:)
    open func setContentViewController(_ contentViewController: UIViewController?, animated: Bool) {
       if isViewLoaded {
          delegate?.rootController?(self, willShow: contentViewController)
@@ -89,7 +96,7 @@ open class RootController: UIViewController {
          return
       }
 
-      performTransition(
+      _performTransition(
          from: previousContentViewController,
          to: _contentViewController,
          animated: animated
@@ -98,7 +105,7 @@ open class RootController: UIViewController {
       }
    }
 
-   private func performTransition(
+   private func _performTransition(
       from previous: UIViewController?,
       to current: UIViewController?,
       animated: Bool,
@@ -107,11 +114,11 @@ open class RootController: UIViewController {
       previous?.willMove(toParent: nil)
       if let current {
          addChild(current)
-         transitionView.addSubview(current.view)
-         current.view.translatesAutoresizingMaskIntoConstraints = false
-         NSLayoutConstraint.activate(current.view.edgesAnchor.constraints(
-            equalTo: transitionView.edgesAnchor
-         ))
+         _transitionView.addSubview(current.view)
+         prepareForConstraints(current.view)
+         activateConstraints {
+            current.view.edgesAnchor.constraints(equalTo: _transitionView.edgesAnchor)
+         }
       }
 
       let properties = delegate?.rootController?(
@@ -121,7 +128,7 @@ open class RootController: UIViewController {
       ) ?? .default
 
       UIView.transition(
-         with: transitionView,
+         with: _transitionView,
          duration: animated ? properties.duration : 0.0,
          options: properties.options,
          animations: {

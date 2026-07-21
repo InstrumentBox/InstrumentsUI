@@ -26,7 +26,9 @@
 
 import UIKit
 
+@objc(IURootSegue)
 public class RootSegue: UIStoryboardSegue {
+   @objc
    public override func perform() {
       guard let rootController = source.rootController ?? source as? RootController else {
          assertionFailure(

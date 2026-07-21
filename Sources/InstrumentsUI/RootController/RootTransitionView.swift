@@ -26,7 +26,7 @@
 
 import UIKit
 
-class RootTransitionView: UIView {
+final class RootTransitionView: UIView {
    init() {
       super.init(frame: .zero)
 

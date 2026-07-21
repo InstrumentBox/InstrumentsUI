@@ -26,26 +26,32 @@
 
 import UIKit
 
-@objc
-public protocol RootControllerDelegate: NSObjectProtocol {
-   @objc
-   optional func rootController(
-      _ rootController: RootController,
-      propertiesForTransitionFrom previous: UIViewController?,
-      to current: UIViewController?
-   ) -> RootTransitionProperties
+extension RootController {
+   @objc(IURootControllerDelegate)
+   public protocol Delegate: NSObjectProtocol {
+      @objc(
+         rootController:
+         propertiesForTransitionFromPreviousViewController:
+         toCurrentViewController:
+      )
+      optional func rootController(
+         _ rootController: RootController,
+         propertiesForTransitionFrom previous: UIViewController?,
+         to current: UIViewController?
+      ) -> RootTransitionProperties
 
-   @objc
-   optional func rootController(
-      _ rootController: RootController,
-      willShow contentViewController: UIViewController?
-   )
+      @objc(rootController:willShowContentViewController:)
+      optional func rootController(
+         _ rootController: RootController,
+         willShow contentViewController: UIViewController?
+      )
 
-   @objc
-   optional func rootController(
-      _ rootController: RootController,
-      didShow contentViewController: UIViewController?
-   )
+      @objc(rootController:didShowContentViewController:)
+      optional func rootController(
+         _ rootController: RootController,
+         didShow contentViewController: UIViewController?
+      )
+   }
 }
 
 #endif

@@ -26,13 +26,17 @@
 
 import UIKit
 
-@objc
-public class RootTransitionProperties: NSObject {
+@objc(IURootTransitionProperties)
+public final class RootTransitionProperties: NSObject {
+   @objc
    public let duration: TimeInterval
+
+   @objc
    public let options: UIView.AnimationOptions
 
    // MARK: - Init
 
+   @objc
    public init(duration: TimeInterval, options: UIView.AnimationOptions) {
       self.duration = duration
       self.options = options
@@ -42,6 +46,7 @@ public class RootTransitionProperties: NSObject {
 
    // MARK: - Predefined
 
+   @objc
    public static var `default`: RootTransitionProperties {
       RootTransitionProperties(
          duration: 0.25,
