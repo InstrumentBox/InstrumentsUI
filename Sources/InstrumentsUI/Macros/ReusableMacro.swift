@@ -24,13 +24,17 @@
 
 #if canImport(UIKit)
 
+/// Generates conformance to a ``ReusableView`` protocol. Uses type name as reuse identifier.
 @attached(
    extension,
    conformances: ReusableView,
-   names: named(reuseIdentifier)
+   names:
+      named(reuseIdentifier)
 )
 public macro ReusableClass() = #externalMacro(module: "InstrumentsUIMacros", type: "ReusableMacro")
 
+/// Generates conformance to a ``NibReusableView`` protocol. Uses type name as reuse identifier and
+/// searches bundle containing given class for nib with name equal type name.
 @attached(
    extension,
    conformances: NibReusableView,

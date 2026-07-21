@@ -22,15 +22,17 @@
 //  THE SOFTWARE.
 //
 
-//import InstrumentsUIMacros
+#if canImport(InstrumentsUIMacros)
+
+import InstrumentsUIMacros
 import SwiftSyntaxMacros
 import SwiftSyntaxMacrosTestSupport
 import Testing
 
 @MainActor
-let testMacros: [String: any Macro.Type] = [:
-//   "ReusableClass": ReusableMacro.self,
-//   "ReusableNib": ReusableMacro.self
+let testMacros: [String: any Macro.Type] = [
+   "ReusableClass": ReusableMacro.self,
+   "ReusableNib": ReusableMacro.self
 ]
 
 @MainActor
@@ -40,8 +42,17 @@ struct ReusableMacroTests {
    func reuseClass() async throws {
       assertMacroExpansion(
          """
+         @ReusableClass
+         class SomeView: UIView { }
          """,
          expandedSource: """
+         class SomeView: UIView { }
+         
+         extension SomeView: ReusableView {
+            static var reuseIdentifier: String {
+               "\\(SomeView.self)"
+            }
+         }
          """,
          macros: testMacros
       )
@@ -51,10 +62,94 @@ struct ReusableMacroTests {
    func reuseNib() async throws {
       assertMacroExpansion(
          """
+         @ReusableNib
+         final class SomeView: UIView { }
          """,
          expandedSource: """
+         final class SomeView: UIView { }
+         
+         extension SomeView: NibReusableView {
+            static var reuseIdentifier: String {
+               "\\(SomeView.self)"
+            }
+            static var nibName: String {
+               "\\(SomeView.self)"
+            }
+            static var nibBundle: Bundle {
+               Bundle(for: SomeView.self)
+            }
+         }
          """,
          macros: testMacros
       )
    }
+
+   @Test("Is expanded for public type")
+   func publicType() async throws {
+      assertMacroExpansion(
+         """
+         @ReusableClass
+         public final class SomeView: UIView { }
+         """,
+         expandedSource: """
+         public final class SomeView: UIView { }
+         
+         extension SomeView: ReusableView {
+            public static var reuseIdentifier: String {
+               "\\(SomeView.self)"
+            }
+         }
+         """,
+         macros: testMacros
+      )
+   }
+
+   @Test("Is expanded for open type")
+   func openType() async throws {
+      assertMacroExpansion(
+         """
+         @ReusableNib
+         open class SomeView: UIView { }
+         """,
+         expandedSource: """
+         open class SomeView: UIView { }
+         
+         extension SomeView: NibReusableView {
+            public static var reuseIdentifier: String {
+               "\\(SomeView.self)"
+            }
+            public static var nibName: String {
+               "\\(SomeView.self)"
+            }
+            public static var nibBundle: Bundle {
+               Bundle(for: SomeView.self)
+            }
+         }
+         """,
+         macros: testMacros
+      )
+   }
+
+   @Test("Returns error if two macros applied at the same time")
+   func both() async throws {
+      assertMacroExpansion(
+         """
+         @ReusableNib
+         @ReusableClass
+         final class SomeView: UIView { }
+         """,
+         expandedSource: """
+         @ReusableNib
+         @ReusableClass
+         final class SomeView: UIView { }
+         """,
+         diagnostics: [
+            DiagnosticSpec(message: "@ReusableClass can't be applied at the same time with @ReusableNib", line: 1, column: 1),
+            DiagnosticSpec(message: "@ReusableNib can't be applied at the same time with @ReusableClass", line: 2, column: 1)
+         ],
+         macros: testMacros,
+      )
+   }
 }
+
+#endif
