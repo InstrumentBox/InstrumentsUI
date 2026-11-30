@@ -24,7 +24,7 @@
 
 #if canImport(UIKit)
 
-import UIKit
+public import UIKit
 
 @MainActor
 public protocol AnchorsTrait {
@@ -45,6 +45,7 @@ public protocol AnchorsTrait {
    var centerAnchor: CenterAnchor { get }
 }
 
+@MainActor
 extension AnchorsTrait {
    public var edgesAnchor: EdgesAnchor {
       EdgesAnchor(anchorsTrait: self)

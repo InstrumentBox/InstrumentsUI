@@ -24,9 +24,10 @@
 
 #if canImport(UIKit)
 
-import UIKit
+public import UIKit
 
 @IBDesignable
+@MainActor
 open class GradientView: UIView {
    @IBInspectable
    open var fromColor: UIColor? {

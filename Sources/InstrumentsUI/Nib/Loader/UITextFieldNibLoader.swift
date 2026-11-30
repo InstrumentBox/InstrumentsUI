@@ -24,8 +24,9 @@
 
 #if canImport(UIKit)
 
-import UIKit
+public import UIKit
 
+@MainActor
 open class UITextFieldNibLoader<TextField: UITextField & NibLoadableView>: UIControlNibLoader<TextField> {
    open override func copyProperties(to view: TextField) {
       super.copyProperties(to: view)

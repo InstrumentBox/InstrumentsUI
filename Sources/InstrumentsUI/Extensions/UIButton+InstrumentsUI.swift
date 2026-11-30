@@ -24,8 +24,9 @@
 
 #if canImport(UIKit)
 
-import UIKit
+public import UIKit
 
+@MainActor
 extension UIButton {
    public func setBackgroundColor(
       _ color: UIColor?,

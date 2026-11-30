@@ -24,8 +24,9 @@
 
 #if canImport(UIKit)
 
-import UIKit
+public import UIKit
 
+@MainActor
 open class UILabelNibLoader<Label: UILabel & NibLoadableView>: UIViewNibLoader<Label> {
    open override func copyProperties(to view: Label) {
       let originalFont = view.font

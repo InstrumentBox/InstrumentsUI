@@ -24,10 +24,11 @@
 
 #if canImport(UIKit)
 
-import UIKit
+public import UIKit
 
 extension RootController {
    @objc(IURootControllerDelegate)
+   @MainActor
    public protocol Delegate: NSObjectProtocol {
       @objc(
          rootController:

@@ -22,8 +22,8 @@
 //  THE SOFTWARE.
 //
 
-import SwiftSyntax
-import SwiftSyntaxMacros
+public import SwiftSyntax
+public import SwiftSyntaxMacros
 
 public enum ReusableMacroError: Error, CustomStringConvertible {
    case mutualExclusion(appliedName: String, conflictingName: String)

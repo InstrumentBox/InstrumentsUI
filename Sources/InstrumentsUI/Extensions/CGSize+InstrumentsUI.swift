@@ -22,7 +22,7 @@
 //  THE SOFTWARE.
 //
 
-import CoreGraphics
+public import CoreGraphics
 
 extension CGSize {
    public init(square side: CGFloat) {

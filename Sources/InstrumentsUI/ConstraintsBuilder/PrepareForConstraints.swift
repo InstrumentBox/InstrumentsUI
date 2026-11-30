@@ -24,7 +24,7 @@
 
 #if canImport(UIKit)
 
-import UIKit
+public import UIKit
 
 /// Sets `translatesAutoresizingMaskIntoConstraints` property of each passed view to `false`.
 ///

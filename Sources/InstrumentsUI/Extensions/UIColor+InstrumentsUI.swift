@@ -23,10 +23,10 @@
 //
 
 #if canImport(UIKit)
-import UIKit
+public import UIKit
 public typealias IUColor = UIColor
 #else
-import AppKit
+public import AppKit
 public typealias IUColor = NSColor
 #endif
 

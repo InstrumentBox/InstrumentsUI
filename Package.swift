@@ -27,6 +27,10 @@
 import CompilerPluginSupport
 import PackageDescription
 
+let commonSwiftSettings: [SwiftSetting] = [
+   .enableUpcomingFeature("InternalImportsByDefault")
+]
+
 let package = Package(
    name: "InstrumentsUI",
    platforms: [
@@ -43,14 +47,26 @@ let package = Package(
       .package(url: "https://github.com/apple/swift-syntax.git", from: "600.0.0")
    ],
    targets: [
-      .target(name: "InstrumentsUI", dependencies: ["InstrumentsUIMacros", "InstrumentsUIObjC"]),
-      .target(name: "InstrumentsUIObjC", packageAccess: true),
+      .target(
+         name: "InstrumentsUI",
+         dependencies: [
+            "InstrumentsUIMacros",
+            "InstrumentsUIObjC"
+         ],
+         swiftSettings: commonSwiftSettings
+      ),
+      .target(
+         name: "InstrumentsUIObjC",
+         packageAccess: true,
+         swiftSettings: commonSwiftSettings
+      ),
       .macro(
          name: "InstrumentsUIMacros",
          dependencies: [
             .product(name: "SwiftSyntaxMacros", package: "swift-syntax"),
             .product(name: "SwiftCompilerPlugin", package: "swift-syntax")
-         ]
+         ],
+         swiftSettings: commonSwiftSettings
       ),
       .testTarget(
          name: "InstrumentsUITests",
@@ -58,7 +74,8 @@ let package = Package(
             "InstrumentsUI",
             "InstrumentsUIMacros",
             .product(name: "SwiftSyntaxMacrosTestSupport", package: "swift-syntax")
-         ]
+         ],
+         swiftSettings: commonSwiftSettings
       )
    ]
 )

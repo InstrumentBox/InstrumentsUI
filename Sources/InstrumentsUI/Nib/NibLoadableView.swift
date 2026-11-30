@@ -24,8 +24,9 @@
 
 #if canImport(UIKit)
 
-import UIKit
+public import UIKit
 
+@MainActor
 public protocol NibLoadableView where Self: UIView {
    static var nibName: String { get }
 
@@ -34,6 +35,7 @@ public protocol NibLoadableView where Self: UIView {
    static func loadFromNib() -> Self
 }
 
+@MainActor
 extension NibLoadableView {
    public static var nibName: String {
       "\(Self.self)"

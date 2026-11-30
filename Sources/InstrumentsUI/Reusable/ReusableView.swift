@@ -24,9 +24,10 @@
 
 #if canImport(UIKit)
 
-import UIKit
+public import UIKit
 
 /// A protocol that describes any view that can be reused (e.g. in UITableView or UICollectionView).
+@MainActor
 public protocol ReusableView where Self: UIView {
    /// A string identifying a view object.
    static var reuseIdentifier: String { get }

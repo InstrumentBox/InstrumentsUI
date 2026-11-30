@@ -26,18 +26,14 @@
 
 #import "IUIBCollectionViewCompositionalLayout.h"
 
-@interface IUIBCollectionViewCompositionalLayout ()
-
-@property (nonatomic, strong) UICollectionViewCompositionalLayout *layout;
-
-@end
-
-@implementation IUIBCollectionViewCompositionalLayout
+@implementation IUIBCollectionViewCompositionalLayout {
+   UICollectionViewCompositionalLayout *_layout;
+}
 
 #pragma mark - Init
 
 - (instancetype)initWithCoder:(NSCoder *)aDecoder {
-   self.layout = [self makeLayout];
+   _layout = [self makeLayout];
    return self;
 }
 
@@ -54,27 +50,27 @@
 #pragma mark - NSProxy
 
 - (BOOL)respondsToSelector:(SEL)aSelector {
-   return [self.layout respondsToSelector:aSelector];
+   return [_layout respondsToSelector:aSelector];
 }
 
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)sel {
-   return [self.layout methodSignatureForSelector:sel];
+   return [_layout methodSignatureForSelector:sel];
 }
 
 - (void)forwardInvocation:(NSInvocation *)invocation {
-   [invocation invokeWithTarget:self.layout];
+   [invocation invokeWithTarget:_layout];
 }
 
 - (Class)class {
-   return [self.layout class];
+   return [_layout class];
 }
 
 - (NSString *)description {
-   return self.layout.description;
+   return _layout.description;
 }
 
 - (NSString *)debugDescription {
-   return self.layout.debugDescription;
+   return _layout.debugDescription;
 }
 
 @end

@@ -24,9 +24,10 @@
 
 #if canImport(UIKit)
 
-import UIKit
+public import UIKit
 
 @objc(IURootSegue)
+@MainActor
 public class RootSegue: UIStoryboardSegue {
    @objc
    public override func perform() {

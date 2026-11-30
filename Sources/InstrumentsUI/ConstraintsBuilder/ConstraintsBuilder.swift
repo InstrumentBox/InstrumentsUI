@@ -24,9 +24,10 @@
 
 #if canImport(UIKit)
 
-import UIKit
+public import UIKit
 
 @resultBuilder
+@MainActor
 public struct ConstraintsBuilder {
    public static func buildBlock(_ components: NSLayoutConstraint...) -> [NSLayoutConstraint] {
       components

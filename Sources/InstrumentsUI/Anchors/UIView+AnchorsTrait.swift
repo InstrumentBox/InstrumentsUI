@@ -24,8 +24,9 @@
 
 #if canImport(UIKit)
 
-import UIKit
+public import UIKit
 
+@MainActor
 extension UIView: AnchorsTrait { }
 
 #endif

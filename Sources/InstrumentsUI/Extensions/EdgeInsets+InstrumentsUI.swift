@@ -24,7 +24,7 @@
 
 #if canImport(UIKit)
 
-import UIKit
+public import UIKit
 
 extension UIEdgeInsets {
    /// Creates and returns a new `UIEdgeInsets` object with the same value for each side.

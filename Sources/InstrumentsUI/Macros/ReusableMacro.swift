@@ -43,8 +43,7 @@ public macro ReusableClass() = #externalMacro(module: "InstrumentsUIMacros", typ
       named(nibName),
       named(nibBundle)
 )
-public macro ReusableNib(
-) = #externalMacro(
+public macro ReusableNib() = #externalMacro(
    module: "InstrumentsUIMacros",
    type: "ReusableMacro"
 )

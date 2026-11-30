@@ -24,8 +24,9 @@
 
 #if canImport(UIKit)
 
-import UIKit
+public import UIKit
 
+@MainActor
 extension UICollectionView {
    public func indexPathForItem(with subview: UIView) -> IndexPath? {
       let point = convert(subview.bounds.origin, from: subview)

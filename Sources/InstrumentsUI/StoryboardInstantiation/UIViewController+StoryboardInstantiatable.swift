@@ -24,7 +24,7 @@
 
 #if canImport(UIKit)
 
-import UIKit
+public import UIKit
 
 extension UIViewController: StoryboardInstantiatable { }
 

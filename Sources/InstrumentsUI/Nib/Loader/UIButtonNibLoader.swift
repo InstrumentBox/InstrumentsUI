@@ -24,8 +24,9 @@
 
 #if canImport(UIKit)
 
-import UIKit
+public import UIKit
 
+@MainActor
 open class UIButtonNibLoader<Button: UIButton & NibLoadableView>: UIControlNibLoader<Button> {
    open override func copyProperties(to view: Button) {
       super.copyProperties(to: view)

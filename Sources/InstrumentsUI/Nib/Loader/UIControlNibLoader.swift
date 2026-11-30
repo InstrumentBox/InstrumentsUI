@@ -24,8 +24,9 @@
 
 #if canImport(UIKit)
 
-import UIKit
+public import UIKit
 
+@MainActor
 open class UIControlNibLoader<Control: UIControl & NibLoadableView>: UIViewNibLoader<Control> {
    open override func copyProperties(to view: Control) {
       super.copyProperties(to: view)

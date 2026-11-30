@@ -24,9 +24,10 @@
 
 #if canImport(UIKit)
 
-import UIKit
+public import UIKit
 
 @objc(IURootTransitionProperties)
+@MainActor
 public final class RootTransitionProperties: NSObject {
    @objc
    public let duration: TimeInterval

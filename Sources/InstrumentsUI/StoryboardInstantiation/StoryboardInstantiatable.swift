@@ -24,8 +24,9 @@
 
 #if canImport(UIKit)
 
-import UIKit
+public import UIKit
 
+@MainActor
 public protocol StoryboardInstantiatable where Self: UIViewController {
    static var storyboardID: String { get }
 
@@ -34,6 +35,7 @@ public protocol StoryboardInstantiatable where Self: UIViewController {
    static func instantiate(from storyboardName: UIStoryboard.Name, in bundle: Bundle?) -> Self
 }
 
+@MainActor
 extension StoryboardInstantiatable {
    public static var storyboardID: String {
       "\(Self.self)"

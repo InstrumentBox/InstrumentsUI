@@ -24,8 +24,9 @@
 
 #if canImport(UIKit)
 
-import UIKit
+public import UIKit
 
+@MainActor
 open class UISwitchNibLoader<Switch: UISwitch & NibLoadableView>: UIControlNibLoader<Switch> {
    open override func copyProperties(to view: Switch) {
       super.copyProperties(to: view)

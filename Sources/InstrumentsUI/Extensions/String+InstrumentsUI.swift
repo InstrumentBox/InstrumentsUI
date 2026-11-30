@@ -24,7 +24,7 @@
 
 #if canImport(UIKit)
 
-import UIKit
+public import UIKit
 
 extension String {
    public func size(with attributes: [NSAttributedString.Key: Any]) -> CGSize {

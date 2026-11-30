@@ -24,9 +24,10 @@
 
 #if canImport(UIKit)
 
-import UIKit
+public import UIKit
 
 @objc(IURootController)
+@MainActor
 open class RootController: UIViewController {
    @IBOutlet
    open weak var delegate: (any Delegate)?

@@ -24,12 +24,14 @@
 
 #if canImport(UIKit)
 
-import UIKit
+public import UIKit
 
+@MainActor
 public protocol BackgroundViewTrait where Self: UIView {
    var backgroundView: UIView? { get set }
 }
 
+@MainActor
 extension BackgroundViewTrait {
    public func setBackgroundView(
       _ backgroundView: UIView?,

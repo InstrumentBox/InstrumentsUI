@@ -24,9 +24,10 @@
 
 #if canImport(UIKit)
 
-import UIKit
+public import UIKit
 
 @IBDesignable
+@MainActor
 open class SketchShadowView: UIView {
    @IBInspectable
    open var shadowColor: UIColor? {

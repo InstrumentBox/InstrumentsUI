@@ -24,8 +24,9 @@
 
 #if canImport(UIKit)
 
-import UIKit
+public import UIKit
 
+@MainActor
 extension UIBarButtonItem {
    public static var empty: UIBarButtonItem {
       UIBarButtonItem(title: "", style: .plain, target: nil, action: nil)
