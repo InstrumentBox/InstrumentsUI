@@ -30,9 +30,9 @@ public import UIKit
 @MainActor
 open class SketchShadowView: UIView {
    @IBInspectable
-   open var shadowColor: UIColor? {
+   open var shadowColor: UIColor? = .black {
       didSet {
-         layer.shadowColor = shadowColor?.cgColor
+         updateShadowColor()
       }
    }
 
@@ -62,6 +62,34 @@ open class SketchShadowView: UIView {
       didSet {
          updateShadowPath()
       }
+   }
+
+   // MARK: - Inits
+
+   public override init(frame: CGRect) {
+      super.init(frame: frame)
+
+      configureShadow()
+   }
+
+   public required init?(coder: NSCoder) {
+      super.init(coder: coder)
+
+      configureShadow()
+   }
+
+   private func configureShadow() {
+      layer.shadowOpacity = shadowOpacity
+      layer.shadowOffset = shadowOffset
+      layer.shadowRadius = shadowBlur / 2.0
+      registerForTraitChanges(UITraitCollection.systemTraitsAffectingColorAppearance) { (view: SketchShadowView, _) in
+         view.updateShadowColor()
+      }
+      updateShadowColor()
+   }
+
+   private func updateShadowColor() {
+      layer.shadowColor = shadowColor?.resolvedColor(with: traitCollection).cgColor
    }
 
    // MARK: - Layout
