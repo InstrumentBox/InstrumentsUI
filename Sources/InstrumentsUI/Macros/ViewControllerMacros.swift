@@ -26,18 +26,23 @@
 
 public import UIKit
 
-/// Pairs a view named `SomeView` with `SomeViewController` in the same module.
-/// When the view has no initializers, its `setup` method defines the generated initializer.
+/// Generates a setup-based initializer and allows paths through this reusable subview.
+/// A nested view has no controller of its own.
 @attached(member, names: arbitrary)
 public macro View() = #externalMacro(module: "InstrumentsUIMacros", type: "ViewMacro")
+
+/// Pairs a root view named `SomeView` with `SomeViewController` in the same module.
+/// When the view has no initializers, its `setup` method defines the generated initializer.
+@attached(member, names: arbitrary)
+public macro RootView() = #externalMacro(module: "InstrumentsUIMacros", type: "RootViewMacro")
 
 /// Generates the typed root view getter, `loadView()`, child containment and action registration.
 /// Set `passController` to pass `controller: self` before any child views.
 @attached(member, names: named(__OutletAccess), named(loadView), arbitrary)
 @attached(memberAttribute)
-public macro Controller(passController: Bool = false) = #externalMacro(
+public macro ViewController(passController: Bool = false) = #externalMacro(
    module: "InstrumentsUIMacros",
-   type: "ControllerMacro"
+   type: "ViewControllerMacro"
 )
 
 /// Embeds a child controller and passes its view to the root initializer in declaration order.
@@ -46,29 +51,42 @@ public macro Controller(passController: Bool = false) = #externalMacro(
 @attached(peer)
 public macro Child() = #externalMacro(module: "InstrumentsUIMacros", type: "ChildMacro")
 
+/// Shared by the controller-specific keys used to read reusable subviews.
+public protocol __ViewAccess: AnyObject, Sendable {}
+
+/// Supplies the implicit key path root. The macros resolve each component at compile time.
+@dynamicMemberLookup
+public struct __ViewPath {
+   public subscript(dynamicMember _: String) -> Self { self }
+}
+
 /// Reads a private stored property of the current root view.
 /// The name can omit one leading underscore. An exact name takes precedence.
 @attached(accessor)
 public macro Outlet() = #externalMacro(module: "InstrumentsUIMacros", type: "OutletMacro")
 
+/// Reads a property by path from the current root view, for example `@Outlet(\.header.titleLabel)`.
+/// Each intermediate view must use `@View`. The outlet's own name can differ from the property's.
+@attached(accessor)
+public macro Outlet(_ path: KeyPath<__ViewPath, __ViewPath>) = #externalMacro(
+   module: "InstrumentsUIMacros",
+   type: "OutletMacro"
+)
+
 /// Exposes a synchronous method to Objective-C for manual target registration.
 @attached(peer)
 public macro Action() = #externalMacro(module: "InstrumentsUIMacros", type: "ActionMacro")
 
-/// Provides the implicit key path root for action names. The macro resolves the control at compile time.
-@dynamicMemberLookup
-public struct __ActionControls {
-   public subscript(dynamicMember name: String) -> String { name }
-}
-
 /// Connects a parameterless method to one or more private controls on the root view.
-/// Each path can omit one leading underscore. An exact name takes precedence.
+/// Paths start at the root and can traverse nested `@View` properties.
+/// Each component can omit one leading underscore. An exact name takes precedence.
 /// Multiple paths to the same control trigger the handler once per event.
-/// The same event applies to every control. Outlets are optional. Async methods run in a task.
+/// The same event applies to every control. Outlets are optional.
+/// Async methods run in a task with `.userInitiated` priority.
 @attached(peer)
 public macro Action(
-   _ path: KeyPath<__ActionControls, String>,
-   _ additionalPaths: KeyPath<__ActionControls, String>...,
+   _ path: KeyPath<__ViewPath, __ViewPath>,
+   _ additionalPaths: KeyPath<__ViewPath, __ViewPath>...,
    for event: UIControl.Event = .touchUpInside
 ) = #externalMacro(module: "InstrumentsUIMacros", type: "ActionMacro")
 

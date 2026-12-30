@@ -27,7 +27,7 @@
 import InstrumentsUI
 import UIKit
 
-@View
+@RootView
 final class BindingView: UIView {
    private let _button = UIButton()
 
@@ -36,7 +36,7 @@ final class BindingView: UIView {
    }
 }
 
-@View
+@RootView
 final class ActionView: UIView {
    private let _button = UIButton()
    private let _view = UIControl()
@@ -47,7 +47,7 @@ final class ActionView: UIView {
    }
 }
 
-@View
+@RootView
 final class ExactNameView: UIView {
    private let _button = UIButton()
    private let button = UIButton()
@@ -59,6 +59,40 @@ final class ExactNameView: UIView {
 }
 
 @View
+final class NestedControlsView: UIView {
+   private let _titleLabel = UILabel()
+   private let _button = UIButton()
+   private let button = UIButton()
+
+   private func setup(title: String) {
+      _titleLabel.text = title
+      addSubview(_titleLabel)
+      addSubview(_button)
+      addSubview(button)
+   }
+}
+
+@View
+final class NestedHeaderView: UIView {
+   private let _nested = NestedControlsView(title: "Header")
+
+   private func setup() {
+      addSubview(_nested)
+   }
+}
+
+@RootView
+final class NestedView: UIView {
+   private let _header = NestedHeaderView()
+   private let _footer = NestedControlsView(title: "Footer")
+
+   private func setup() {
+      addSubview(_header)
+      addSubview(_footer)
+   }
+}
+
+@RootView
 final class PairView: UIView {
    private(set) var backgroundAtSetup: UIColor?
 
@@ -70,7 +104,7 @@ final class PairView: UIView {
    }
 }
 
-@View
+@RootView
 final class TargetView: UIView {
    private let _button = UIButton()
 

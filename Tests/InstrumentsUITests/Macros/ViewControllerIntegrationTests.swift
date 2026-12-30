@@ -28,7 +28,7 @@ import InstrumentsUI
 import Testing
 import UIKit
 
-@Controller
+@ViewController
 final class BindingViewController: UIViewController {
    @Outlet private var button: UIButton
 
@@ -38,7 +38,7 @@ final class BindingViewController: UIViewController {
    }
 }
 
-@Controller
+@ViewController
 final class ActionViewController: UIViewController {
    private(set) var events: [UIControl.Event] = []
 
@@ -53,7 +53,7 @@ final class ActionViewController: UIViewController {
    }
 }
 
-@Controller
+@ViewController
 final class ExactNameViewController: UIViewController {
    @Outlet var _button: UIButton
    @Outlet var button: UIButton
@@ -69,13 +69,32 @@ final class ExactNameViewController: UIViewController {
    }
 }
 
-@Controller
+@ViewController
+final class NestedViewController: UIViewController {
+   @Outlet(\.header.nested.titleLabel) var headerLabel: UILabel
+   @Outlet(\.header.nested.button) var headerButton: UIButton
+   @Outlet(\.header.nested._button) var otherButton: UIButton
+   @Outlet(\.footer.button) var footerButton: UIButton
+   private(set) var actionPriority: TaskPriority?
+
+   @Action(\.header.nested.button, \._header._nested.button, \.footer.button, for: .touchDown)
+   private func markHeader() {
+      headerLabel.text?.append("!")
+   }
+
+   @Action(\.header.nested._button)
+   private func recordPriority() async {
+      actionPriority = Task.basePriority
+   }
+}
+
+@ViewController
 final class PairViewController: UIViewController {
    @Child let _headerViewController = ChildProbe()
    @Child let otherViewController = ChildProbe()
 }
 
-@Controller(passController: true)
+@ViewController(passController: true)
 final class TargetViewController: UIViewController {
    @Child private let _footer = UIViewController()
    @Outlet private var _button: UIButton
@@ -179,6 +198,40 @@ struct ViewControllerIntegrationTests {
       #expect(!controller.button.isSelected)
       controller.button.sendActions(for: .touchDown)
       #expect(controller.button.isSelected)
+   }
+
+   @Test("Nested paths select private controls in reused views and follow the current root")
+   func nestedPaths() {
+      let controller = NestedViewController()
+      let label = controller.headerLabel
+      #expect(label.text == "Header")
+      #expect(label.superview?.subviews == [label, controller.otherButton, controller.headerButton])
+      #expect(controller.footerButton.superview === controller.nestedView.subviews.last)
+
+      controller.otherButton.sendActions(for: .touchDown)
+      controller.headerButton.sendActions(for: .touchUpInside)
+      #expect(label.text == "Header")
+      controller.headerButton.sendActions(for: .touchDown)
+      #expect(label.text == "Header!")
+      controller.footerButton.sendActions(for: .touchDown)
+      #expect(label.text == "Header!!")
+
+      controller.view = nil
+      #expect(controller.headerLabel !== label)
+      controller.footerButton.sendActions(for: .touchDown)
+      #expect(controller.headerLabel.text == "Header!")
+      #expect(label.text == "Header!!")
+   }
+
+   @Test("An async action on a nested control starts with user-initiated priority")
+   func asyncActionPriority() async throws {
+      let controller = NestedViewController()
+      controller.otherButton.sendActions(for: .touchUpInside)
+      let deadline = ContinuousClock.now + .seconds(2)
+      while controller.actionPriority == nil && ContinuousClock.now < deadline {
+         try await Task.sleep(for: .milliseconds(10))
+      }
+      #expect(controller.actionPriority == .userInitiated)
    }
 
    @Test("Retaining the view does not retain the action target")

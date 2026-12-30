@@ -31,7 +31,8 @@ struct InstrumentsMacrosPlugin: CompilerPlugin {
       ReusableMacro.self,
       ContentMacro.self,
       ViewMacro.self,
-      ControllerMacro.self,
+      RootViewMacro.self,
+      ViewControllerMacro.self,
       ChildMacro.self,
       OutletMacro.self,
       ActionMacro.self

@@ -25,7 +25,7 @@
 public import SwiftSyntax
 public import SwiftSyntaxMacros
 
-public struct ViewMacro: MemberMacro {
+public struct RootViewMacro: MemberMacro {
    public static func expansion(
       of node: AttributeSyntax,
       providingMembersOf declaration: some DeclGroupSyntax,
@@ -35,9 +35,31 @@ public struct ViewMacro: MemberMacro {
       guard let view = declaration.as(ClassDeclSyntax.self),
          view.name.text.hasSuffix("View"), view.name.text != "View"
       else {
-         throw MacroExpansionErrorMessage("Use @View on a class named SomeView paired with SomeViewController")
+         throw MacroExpansionErrorMessage("Use @RootView on a class named SomeView paired with SomeViewController")
       }
-      var readers: [DeclSyntax] = ["typealias __Controller = \(view.name.trimmed)Controller"]
+      return try ViewMacro.members(for: view, isRoot: true)
+   }
+}
+
+public struct ViewMacro: MemberMacro {
+   public static func expansion(
+      of node: AttributeSyntax,
+      providingMembersOf declaration: some DeclGroupSyntax,
+      conformingTo protocols: [TypeSyntax],
+      in context: some MacroExpansionContext
+   ) throws -> [DeclSyntax] {
+      guard let view = declaration.as(ClassDeclSyntax.self) else {
+         throw MacroExpansionErrorMessage("@View requires a UIView subclass")
+      }
+      return try members(for: view, isRoot: false)
+   }
+
+   fileprivate static func members(for view: ClassDeclSyntax, isRoot: Bool) throws -> [DeclSyntax] {
+      var readers: [DeclSyntax] = []
+      if isRoot {
+         readers.append("typealias __Controller = \(view.name.trimmed)Controller")
+      }
+      let access: TypeSyntax = isRoot ? "__Controller.__OutletAccess" : "any InstrumentsUI.__ViewAccess"
       var names: Set<String> = []
       for member in view.memberBlock.members {
          guard let field = member.decl.as(VariableDeclSyntax.self),
@@ -53,7 +75,7 @@ public struct ViewMacro: MemberMacro {
             // Closure inference preserves the actual type, including properties without a type annotation.
             readers.append(
                """
-               static let __read\(raw: name) = { (__view: \(view.name.trimmed), _: __Controller.__OutletAccess) in
+               static let __read_\(raw: name) = { (__view: \(view.name.trimmed), _: \(access)) in
                   __view.\(identifier)
                }
                """)
@@ -63,7 +85,7 @@ public struct ViewMacro: MemberMacro {
       for name in names.sorted() where name.hasPrefix("_") {
          let alias = String(name.dropFirst())
          guard !alias.isEmpty, !names.contains(alias) else { continue }
-         readers.append("static let __read\(raw: alias) = __read\(raw: name)")
+         readers.append("static let __read_\(raw: alias) = __read_\(raw: name)")
       }
       return readers + (try initializers(for: view))
    }

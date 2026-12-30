@@ -1,5 +1,5 @@
 //
-//  ControllerMacro.swift
+//  ViewControllerMacro.swift
 //
 //  Copyright © 2026 Aleksei Zaikin.
 //
@@ -25,7 +25,7 @@
 public import SwiftSyntax
 public import SwiftSyntaxMacros
 
-public struct ControllerMacro: MemberMacro, MemberAttributeMacro {
+public struct ViewControllerMacro: MemberMacro, MemberAttributeMacro {
    public static func expansion(
       of node: AttributeSyntax,
       attachedTo declaration: some DeclGroupSyntax,
@@ -46,7 +46,7 @@ public struct ControllerMacro: MemberMacro, MemberAttributeMacro {
       in context: some MacroExpansionContext
    ) throws -> [DeclSyntax] {
       guard let controller = declaration.as(ClassDeclSyntax.self) else {
-         throw MacroExpansionErrorMessage("@Controller requires a UIViewController subclass")
+         throw MacroExpansionErrorMessage("@ViewController requires a UIViewController subclass")
       }
       let root = try RootViewName(controller)
       let passController = node.argumentsList.first?.trimmedDescription ?? "false"
@@ -84,7 +84,7 @@ public struct ControllerMacro: MemberMacro, MemberAttributeMacro {
       if !children.isEmpty {
          body.append("for __child in __newChildren { __child.didMove(toParent: self) }")
       }
-      var controls: Set<String> = []
+      var controls: [[String]: TokenSyntax] = [:]
       for member in members {
          guard let method = member.decl.as(FunctionDeclSyntax.self),
             let binding = method.attributes.attribute("Action")?.actionBinding
@@ -98,20 +98,26 @@ public struct ControllerMacro: MemberMacro, MemberAttributeMacro {
          }
          let call: ExprSyntax = method.signature.effectSpecifiers?.asyncSpecifier == nil
             ? "self?.\(method.name.trimmed)()"
-            : "Task { [weak self] in await self?.\(method.name.trimmed)() }"
+            : "Task(priority: .userInitiated) { [weak self] in await self?.\(method.name.trimmed)() }"
          // UIControl deduplicates the same action when two paths resolve to one control.
          let action = context.makeUniqueName("__action")
          body.append("let \(action) = UIAction { [weak self] _ in \(call) }")
-         for name in binding.controls {
-            if controls.insert(name).inserted {
-               body.append("let __control\(raw: name): UIControl = \(root.read(name))")
+         for path in binding.controls {
+            let control: TokenSyntax
+            if let existing = controls[path] {
+               control = existing
+            } else {
+               control = context.makeUniqueName("__control")
+               let value = root.read(path, into: &body, in: context)
+               body.append("let \(control): UIControl = \(value)")
+               controls[path] = control
             }
-            body.append("__control\(raw: name).addAction(\(action), for: \(event))")
+            body.append("\(control).addAction(\(action), for: \(event))")
          }
       }
       return [
          """
-         final class __OutletAccess: Sendable {
+         final class __OutletAccess: InstrumentsUI.__ViewAccess {
             fileprivate static let __shared = __OutletAccess()
             private init() {}
          }

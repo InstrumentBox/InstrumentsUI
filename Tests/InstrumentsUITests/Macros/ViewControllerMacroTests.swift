@@ -30,11 +30,11 @@ import Testing
 
 @Suite("View and controller macro expansion")
 struct ViewControllerMacroTests {
-   @Test("View generates a named initializer and restricts access to the controller file")
+   @Test("RootView generates a named initializer and restricts access to the controller file")
    func view() {
       assertMacroExpansion(
          """
-         @View
+         @RootView
          final class ListView: UIView {
             private let _button = UIButton()
             private func setup(header top: UIView, content: UIView) {}
@@ -47,11 +47,11 @@ struct ViewControllerMacroTests {
 
             typealias __Controller = ListViewController
 
-            static let __read_button = { (__view: ListView, _: __Controller.__OutletAccess) in
+            static let __read__button = { (__view: ListView, _: __Controller.__OutletAccess) in
                __view._button
             }
 
-            static let __readbutton = __read_button
+            static let __read_button = __read__button
 
             init(header top: UIView, content: UIView) {
                super.init(frame: .zero)
@@ -68,6 +68,31 @@ struct ViewControllerMacroTests {
             }
          }
          """,
+         macros: ["RootView": RootViewMacro.self],
+         indentationWidth: .spaces(3)
+      )
+   }
+
+   @Test("A reusable view infers private reader types without a paired controller")
+   func reusableView() {
+      assertMacroExpansion(
+         """
+         @View
+         final class Header: UIView {
+            private let _view = UIControl()
+         }
+         """,
+         expandedSource: """
+         final class Header: UIView {
+            private let _view = UIControl()
+
+            static let __read__view = { (__view: Header, _: any InstrumentsUI.__ViewAccess) in
+               __view._view
+            }
+
+            static let __read_view = __read__view
+         }
+         """,
          macros: ["View": ViewMacro.self],
          indentationWidth: .spaces(3)
       )
@@ -77,7 +102,7 @@ struct ViewControllerMacroTests {
    func controller() {
       assertMacroExpansion(
          #"""
-         @Controller(passController: true)
+         @ViewController(passController: true)
          final class ListViewController: UIViewController {
             @Outlet private var `switch`: UISwitch
             @Action(\.`switch`, \._retry, \.`switch`) private func refresh() async {}
@@ -88,13 +113,13 @@ struct ViewControllerMacroTests {
          final class ListViewController: UIViewController {
             private var `switch`: UISwitch {
                get {
-                  ListView.__readswitch(self.listView, Self.__OutletAccess.__shared)
+                  return ListView.__read_switch(self.listView, Self.__OutletAccess.__shared)
                }
             }
             private func refresh() async {}
             @objc func cancel() {}
 
-            final class __OutletAccess: Sendable {
+            final class __OutletAccess: InstrumentsUI.__ViewAccess {
                fileprivate static let __shared = __OutletAccess()
                private init() {
                }
@@ -107,19 +132,19 @@ struct ViewControllerMacroTests {
             override func loadView() {
                view = ListView(controller: self)
                let __macro_local_8__actionfMu_ = UIAction { [weak self] _ in
-                  Task { [weak self] in
+                  Task(priority: .userInitiated) { [weak self] in
                      await self?.refresh()
                   }
                }
-               let __controlswitch: UIControl = ListView.__readswitch(self.listView, Self.__OutletAccess.__shared)
-               __controlswitch.addAction(__macro_local_8__actionfMu_, for: .touchUpInside)
-               let __control_retry: UIControl = ListView.__read_retry(self.listView, Self.__OutletAccess.__shared)
-               __control_retry.addAction(__macro_local_8__actionfMu_, for: .touchUpInside)
+               let __macro_local_9__controlfMu_: UIControl = ListView.__read_switch(self.listView, Self.__OutletAccess.__shared)
+               __macro_local_9__controlfMu_.addAction(__macro_local_8__actionfMu_, for: .touchUpInside)
+               let __macro_local_9__controlfMu0_: UIControl = ListView.__read__retry(self.listView, Self.__OutletAccess.__shared)
+               __macro_local_9__controlfMu0_.addAction(__macro_local_8__actionfMu_, for: .touchUpInside)
             }
          }
          """#,
          macros: [
-            "Controller": ControllerMacro.self,
+            "ViewController": ViewControllerMacro.self,
             "Outlet": OutletMacro.self,
             "Action": ActionMacro.self
          ],
@@ -127,24 +152,24 @@ struct ViewControllerMacroTests {
       )
    }
 
-   @Test("Every action path must refer directly to a property on the root view")
-   func nestedActionPath() {
+   @Test("Action paths reject subscripts")
+   func subscriptActionPath() {
       assertMacroExpansion(
          #"""
-         @Controller
+         @ViewController
          final class ListViewController: UIViewController {
-            @Action(\._button, \._toolbar._retry, for: .touchDown) func refresh() {}
+            @Action(\._button, \.toolbar.buttons[0], for: .touchDown) func refresh() {}
          }
          """#,
          expandedSource: """
-         @Controller
+         @ViewController
          final class ListViewController: UIViewController {
             func refresh() {}
          }
          """,
          diagnostics: [
             DiagnosticSpec(
-               message: #"Each @Action path must name a control directly, for example \.button"#,
+               message: #"Use property paths for @Action, for example \.header.button"#,
                line: 3, column: 4
             )
          ],
@@ -153,11 +178,37 @@ struct ViewControllerMacroTests {
       )
    }
 
+   @Test("Outlet paths must start at the implicit root")
+   func explicitRootOutlet() {
+      assertMacroExpansion(
+         #"""
+         @ViewController
+         final class ListViewController: UIViewController {
+            @Outlet(\ListView.header.titleLabel) var label: UILabel
+         }
+         """#,
+         expandedSource: """
+         @ViewController
+         final class ListViewController: UIViewController {
+            var label: UILabel
+         }
+         """,
+         diagnostics: [
+            DiagnosticSpec(
+               message: #"Use a property path for @Outlet, for example \.header.titleLabel"#,
+               line: 3, column: 4
+            )
+         ],
+         macros: ["Outlet": OutletMacro.self],
+         indentationWidth: .spaces(3)
+      )
+   }
+
    @Test("Explicit initializers are preserved")
    func customInitializer() {
       assertMacroExpansion(
          """
-         @View
+         @RootView
          final class FeedView: UIView {
             init(content: UIView) {}
             private func setup() {}
@@ -171,7 +222,7 @@ struct ViewControllerMacroTests {
             typealias __Controller = FeedViewController
          }
          """,
-         macros: ["View": ViewMacro.self],
+         macros: ["RootView": RootViewMacro.self],
          indentationWidth: .spaces(3)
       )
    }
@@ -184,7 +235,7 @@ struct ViewControllerMacroTests {
    func duplicateLabels(first: String, second: String) {
       assertMacroExpansion(
          """
-         @Controller
+         @ViewController
          class ListViewController: UIViewController {
             @Child let \(first) = UIViewController()
             @Child let \(second) = UIViewController()
@@ -202,7 +253,7 @@ struct ViewControllerMacroTests {
                line: 1, column: 1
             )
          ],
-         macros: ["Controller": ControllerMacro.self, "Child": ChildMacro.self],
+         macros: ["ViewController": ViewControllerMacro.self, "Child": ChildMacro.self],
          indentationWidth: .spaces(3)
       )
    }

@@ -61,7 +61,19 @@ public struct OutletMacro: AccessorMacro {
       else {
          throw MacroExpansionErrorMessage("Use @Outlet on a single typed var without an initializer")
       }
-      return ["get { \(root.read(name.bindingName)) }"]
+      let path: [String]
+      if let argument = node.argumentsList.first {
+         guard let components = argument.viewPath else {
+            throw MacroExpansionErrorMessage(#"Use a property path for @Outlet, for example \.header.titleLabel"#)
+         }
+         path = components
+      } else {
+         path = [name.bindingName]
+      }
+      var body: [CodeBlockItemSyntax] = []
+      let value = root.read(path, into: &body, in: context)
+      body.append("return \(value)")
+      return ["get { \(CodeBlockItemListSyntax(body)) }"]
    }
 }
 
@@ -86,7 +98,7 @@ public struct ActionMacro: PeerMacro {
             throw MacroExpansionErrorMessage("An async action requires a control key path")
          }
       } else if node.actionBinding == nil {
-         throw MacroExpansionErrorMessage(#"Each @Action path must name a control directly, for example \.button"#)
+         throw MacroExpansionErrorMessage(#"Use property paths for @Action, for example \.header.button"#)
       }
       return []
    }

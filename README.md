@@ -4,13 +4,13 @@ UIKit utilities and Swift macros for programmatic views. The package requires Sw
 
 ## Pair a view with a controller
 
-Use matching names such as `FeedView` and `FeedViewController` in the same module. The classes can live in separate files.
+Mark the screen's root view with `@RootView` and its controller with `@ViewController`. Use matching names such as `FeedView` and `FeedViewController` in the same module. The classes can live in separate files.
 
 ```swift
 import InstrumentsUI
 import UIKit
 
-@View
+@RootView
 final class FeedView: UIView {
    private let _reload = UIButton(type: .system)
 
@@ -26,7 +26,7 @@ final class FeedView: UIView {
    }
 }
 
-@Controller
+@ViewController
 final class FeedViewController: UIViewController {
    @Child private let contentViewController = UITableViewController()
 
@@ -37,31 +37,76 @@ final class FeedViewController: UIViewController {
 }
 ```
 
-`@Controller` generates a typed `feedView` getter and a `loadView()` override. It calls `addChild(contentViewController)`, creates `FeedView(contentView: contentViewController.view)` and calls `contentViewController.didMove(toParent: self)`. The view controls the layout. Reloading the root view reuses existing children.
+`@ViewController` generates a typed `feedView` getter and a `loadView()` override. It calls `addChild(contentViewController)`, creates `FeedView(contentView: contentViewController.view)` and calls `contentViewController.didMove(toParent: self)`. The view controls the layout. Reloading the root view reuses existing children.
 
-- `@Child` marks an instance `let`. Arguments follow declaration order. Each label drops one leading underscore and shortens a trailing `ViewController` to `View`. For example, `_header` becomes `header:` and `_contentViewController` becomes `contentView:`. Use `@Controller(passController: true)` to pass `controller: self` first.
-- `@View` derives the initializer from one synchronous `setup` method and disables `init(coder:)` with a diagnostic suggesting the generated initializer. A parameterless `setup()` runs from `init(frame:)`. The generated initializer sets `backgroundColor` to `.systemBackground` before calling `setup` on platforms where the color is available. You can override it in `setup`. If the view declares an initializer, it handles its own setup.
-- `@Action(\.reload)` binds a parameterless, nonthrowing method to the private control named `_reload` in `FeedView`. The default event is `.touchUpInside`. Use `@Action(\.reload, for: .touchDown)` for a different event. An async handler runs in a `Task`. For manual `addTarget` registration, use `@Action` without arguments on a synchronous method to expose the selector.
+- `@Child` marks an instance `let`. Arguments follow declaration order. Each label drops one leading underscore and shortens a trailing `ViewController` to `View`. For example, `_header` becomes `header:` and `_contentViewController` becomes `contentView:`. Use `@ViewController(passController: true)` to pass `controller: self` first.
+- Both `@RootView` and `@View` derive the initializer from one synchronous `setup` method and disable `init(coder:)` with a diagnostic suggesting the generated initializer. A parameterless `setup()` runs from `init(frame:)`. The generated initializer sets `backgroundColor` to `.systemBackground` before calling `setup` on platforms where the color is available. You can override it in `setup`. If the view declares an initializer, it handles its own setup.
+- `@Action(\.reload)` binds a parameterless, nonthrowing method to the private control named `_reload` in `FeedView`. The default event is `.touchUpInside`. Use `@Action(\.reload, for: .touchDown)` for a different event. An async handler runs in a `Task` with `.userInitiated` priority. For manual `addTarget` registration, use `@Action` without arguments on a synchronous method to expose the selector.
 - Add `@Outlet private var reload: UIButton` only if the controller needs to access the button directly.
-
-Both `@Action` and `@Outlet` can omit one leading underscore. An exact match takes priority. If the view declares both `reload` and `_reload`, `\.reload` selects `reload` and `\._reload` selects `_reload`.
-
-The view generates a reader for each private stored instance property without an accessor block. Its type must be visible in the module. The reader requires a key available in the controller's file. Helper names begin with `__`.
-
-To share a handler across controls, list their names in one `@Action`. For example, if `FeedView` also has a private `_retry` button, both buttons can trigger the same reload.
-
-```swift
-@Action(\.reload, \.retry, for: .touchUpInside)
-private func reloadContent() {
-   contentViewController.tableView.reloadData()
-}
-```
-
-The event applies to every listed control. If `\.reload` and `\._reload` refer to the same control, listing both in one `@Action` still calls the handler only once. Each path must name a property directly on the root view. The generated code reads each property as a `UIControl`, so a missing name or an incompatible type fails at compile time. When migrating from `@Action(\Self._reload)`, drop `Self` and remove the outlet if nothing else uses it.
 
 With `passController: true`, use the controller as a target in `setup(controller:)`. Reading `controller.view`, its typed getter or an outlet during setup can trigger recursive loading because the root view is still being initialized.
 
-Declare bindings directly in the class body. A macro sees that declaration only, so it cannot collect bindings from extensions.
+When migrating an existing screen, replace `@View` on the root view with `@RootView` and `@Controller` with `@ViewController`. For older paths such as `@Action(\Self._reload)`, drop `Self` and remove the outlet if nothing else uses it.
+
+## Bind nested views
+
+Use `@View` for a reusable subview that has no controller of its own. Here the header and footer are separate instances of the same class. Both buttons update the header label.
+
+```swift
+import InstrumentsUI
+import UIKit
+
+@View
+final class CounterBarView: UIView {
+   private let _titleLabel = UILabel()
+   private let _button = UIButton(type: .system)
+
+   private func setup() {
+      _button.setTitle("Add", for: .normal)
+      let stack = UIStackView(arrangedSubviews: [_titleLabel, _button])
+      addSubview(stack)
+      prepareForConstraints(stack)
+      activateConstraints {
+         stack.edgesAnchor.constraints(equalTo: edgesAnchor)
+      }
+   }
+}
+
+@RootView
+final class CounterView: UIView {
+   private let _header = CounterBarView()
+   private let _footer = CounterBarView()
+
+   private func setup() {
+      let stack = UIStackView(arrangedSubviews: [_header, UIView(), _footer])
+      stack.axis = .vertical
+      addSubview(stack)
+      prepareForConstraints(stack)
+      activateConstraints {
+         stack.edgesAnchor.constraints(equalTo: safeAreaLayoutGuide.edgesAnchor)
+      }
+   }
+}
+
+@ViewController
+final class CounterViewController: UIViewController {
+   @Outlet(\.header.titleLabel) private var titleLabel: UILabel
+   private var count = 0
+
+   @Action(\.header.button, \.footer.button)
+   private func increment() {
+      count += 1
+      titleLabel.text = String(count)
+   }
+}
+```
+
+- Paths start at the controller's `@RootView` and follow private stored properties through any number of `@View` instances. They cannot cross into a child controller's root view.
+- Each component can omit one leading underscore. An exact match takes priority. If the header declares both `button` and `_button`, use `\.header.button` and `\.header._button` to select them separately.
+- A single `@Action` applies the same event to every listed control. Listing two paths to the same control calls the handler only once.
+- The compiler checks each path and its result type. The property must match the outlet type. Each action path must end at a `UIControl`.
+
+Declare bindings and private stored properties directly in the class body. Macros cannot collect them from extensions. The view generates readers for private stored instance properties without accessor blocks. Their types must be visible in the module. Access starts with a key available in the controller's file. Helper names begin with `__`.
 
 ## Configure reusable views
 

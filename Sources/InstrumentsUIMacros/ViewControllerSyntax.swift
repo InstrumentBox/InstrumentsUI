@@ -40,28 +40,39 @@ extension AttributeListSyntax {
    }
 }
 
+extension ExprSyntax {
+   var viewPath: [String]? {
+      guard let path = self.as(KeyPathExprSyntax.self),
+         path.root == nil, !path.components.isEmpty
+      else { return nil }
+      var names: [String] = []
+      for component in path.components {
+         guard case .property(let property) = component.component,
+            property.declName.argumentNames == nil, property.genericArgumentClause == nil
+         else { return nil }
+         names.append(property.declName.baseName.bindingName)
+      }
+      return names
+   }
+}
+
 extension AttributeSyntax {
    var argumentsList: [ExprSyntax] {
       arguments?.as(LabeledExprListSyntax.self)?.map(\.expression) ?? []
    }
 
-   var actionBinding: (controls: [String], event: ExprSyntax?)? {
+   var actionBinding: (controls: [[String]], event: ExprSyntax?)? {
       guard let arguments = arguments?.as(LabeledExprListSyntax.self) else { return nil }
-      var controls: [String] = []
+      var controls: [[String]] = []
       var event: ExprSyntax?
       for argument in arguments {
          if argument.label?.text == "for" {
             event = argument.expression
             continue
          }
-         guard let path = argument.expression.as(KeyPathExprSyntax.self),
-            path.root == nil, path.components.count == 1,
-            case .property(let property) = path.components.first?.component,
-            property.declName.argumentNames == nil, property.genericArgumentClause == nil
-         else { return nil }
-         let name = property.declName.baseName.bindingName
-         if !controls.contains(name) {
-            controls.append(name)
+         guard let path = argument.expression.viewPath else { return nil }
+         if !controls.contains(path) {
+            controls.append(path)
          }
       }
       return controls.isEmpty ? nil : (controls, event)
@@ -72,8 +83,20 @@ struct RootViewName {
    let type: String
    let property: String
 
-   func read(_ name: String) -> ExprSyntax {
-      "\(raw: type).__read\(raw: name)(self.\(raw: property), Self.__OutletAccess.__shared)"
+   func read(
+      _ path: [String],
+      into body: inout [CodeBlockItemSyntax],
+      in context: some MacroExpansionContext
+   ) -> ExprSyntax {
+      let key: ExprSyntax = "Self.__OutletAccess.__shared"
+      var value: ExprSyntax = "\(raw: type).__read_\(raw: path[0])(self.\(raw: property), \(key))"
+      // Keep each inferred type and pass only the shared subview key beyond the root.
+      for name in path.dropFirst() {
+         let parent = context.makeUniqueName("__view")
+         body.append("let \(parent) = \(value)")
+         value = "Swift.type(of: \(parent)).__read_\(raw: name)(\(parent), \(key) as any InstrumentsUI.__ViewAccess)"
+      }
+      return value
    }
 
    init(_ controller: ClassDeclSyntax) throws {
@@ -88,9 +111,9 @@ struct RootViewName {
 
    init(in context: some MacroExpansionContext) throws {
       guard let controller = context.lexicalContext.first?.as(ClassDeclSyntax.self),
-         controller.attributes.attribute("Controller") != nil
+         controller.attributes.attribute("ViewController") != nil
       else {
-         throw MacroExpansionErrorMessage("Declare this member directly in a @Controller class")
+         throw MacroExpansionErrorMessage("Declare this member directly in a @ViewController class")
       }
       try self.init(controller)
    }
