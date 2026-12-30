@@ -2,6 +2,8 @@
 
 UIKit utilities and Swift macros for programmatic views. The package requires Swift 6.4 and uses SwiftSyntax 604.
 
+On watchOS, the package provides helpers for colors, sizes, edge insets, strings and paragraph styles. The view and controller APIs require iOS, Mac Catalyst or tvOS.
+
 ## Pair a view with a controller
 
 Mark the screen's root view with `@RootView` and its controller with `@ViewController`. Use matching names such as `FeedView` and `FeedViewController` in the same module. The classes can live in separate files.
@@ -241,4 +243,4 @@ Use `RootController.Delegate` for `willShow` and `didShow` notifications. On can
 
 ## Tests
 
-Run `swift test` for macro expansions and diagnostics. Run the `InstrumentsUI` scheme on an iOS simulator for UIKit integration tests.
+Run `swift test` on macOS for macro expansions, diagnostics and AppKit colors. Run the `InstrumentsUI` scheme on an iOS simulator for UIKit integration tests.

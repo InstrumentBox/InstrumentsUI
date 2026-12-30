@@ -22,7 +22,7 @@
 //  THE SOFTWARE.
 //
 
-#if canImport(UIKit)
+#if canImport(UIKit) && !os(watchOS)
 
 public import UIKit
 

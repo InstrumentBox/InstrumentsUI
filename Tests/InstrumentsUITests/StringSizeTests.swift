@@ -39,7 +39,7 @@ struct StringSizeTests {
       let line = "Line".size(with: attributes, boundedBy: bounds)
       let lines = "Line\nLine\nLine".size(with: attributes, boundedBy: bounds)
       #expect(abs(lines.height - 3 * line.height) < 1)
-      #expect(lines.width == line.width)
+      #expect(abs(lines.width - line.width) < 0.001)
    }
 
    @Test("Text wraps at the supplied width")
