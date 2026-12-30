@@ -47,6 +47,17 @@ final class DownloadCell: UITableViewCell {
 }
 
 @Reusable
+final class ConditionalCell: UICollectionViewCell {
+#if !canImport(UIKit)
+   @Content let _unsupported = UIView()
+#elseif DEBUG
+   @Content let _titleLabel = UILabel()
+#else
+   @Content let _progressView = UIProgressView()
+#endif
+}
+
+@Reusable
 final class CaptionCell: UICollectionViewCell {
    @Content let _titleLabel = UILabel()
 
@@ -204,6 +215,20 @@ struct ReusableViewIntegrationTests {
       #expect(!cell._loadingIndicator.isAnimating)
       #expect(cell._progressView.progress == 0)
       #expect(cell._badgeLabel.text == "Download")
+   }
+
+   @Test("Conditional content generates only the active requirements and assignments")
+   func conditionalContent() {
+      let cell = ConditionalCell(frame: .zero)
+#if DEBUG
+      struct Model: ConditionalCell.Content { let title: String? }
+      cell.configure(with: Model(title: "Album"))
+      #expect(cell._titleLabel.text == "Album")
+#else
+      struct Model: ConditionalCell.Content { let progress: Float }
+      cell.configure(with: Model(progress: 0.75))
+      #expect(cell._progressView.progress == 0.75)
+#endif
    }
 
    @Test("A collection cell can customize how it displays @Content values")

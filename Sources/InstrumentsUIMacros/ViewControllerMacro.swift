@@ -43,9 +43,10 @@ public struct ViewControllerMacro: MemberMacro, MemberAttributeMacro, ExtensionM
       providingAttributesFor member: some DeclSyntaxProtocol,
       in context: some MacroExpansionContext
    ) throws -> [AttributeSyntax] {
+      let conditions = ConditionalMembers(in: context)
       guard let method = member.as(FunctionDeclSyntax.self),
-         let action = method.attributes.attribute("Action"), action.argumentsList.isEmpty,
-         method.attributes.attribute("objc") == nil
+         try conditions.contains("Action", in: method.attributes, where: { $0.argumentsList.isEmpty }),
+         try !conditions.contains("objc", in: method.attributes)
       else { return [] }
       return ["@objc"]
    }
@@ -64,13 +65,39 @@ public struct ViewControllerMacro: MemberMacro, MemberAttributeMacro, ExtensionM
       guard passController == "true" || passController == "false" else {
          throw MacroExpansionErrorMessage("passController requires a Boolean literal")
       }
-      let members = controller.memberBlock.members
+      let access = controller.modifiers.publicAccess
+      let conditions = ConditionalMembers(in: context)
+      let overrides = try conditions.expand(controller.memberBlock.members, for: .controller) { members, active in
+         let body = try loadViewBody(
+            for: root, members: members, passController: passController == "true", conditions: active, in: context
+         )
+         let loadView = try FunctionDeclSyntax("\(raw: access)override func loadView()") { body }
+         return [DeclSyntax(loadView)]
+      }
+      return [
+         """
+         \(raw: access)final class __OutletAccess: Sendable {
+            fileprivate static let __shared = __OutletAccess()
+            private init() {}
+         }
+         """,
+         "var \(raw: root.property): \(raw: root.type) { view as! \(raw: root.type) }"
+      ] + overrides
+   }
+
+   private static func loadViewBody(
+      for root: RootViewName,
+      members: [DeclSyntax],
+      passController: Bool,
+      conditions: ConditionalMembers,
+      in context: some MacroExpansionContext
+   ) throws -> CodeBlockItemListSyntax {
       var children: [String] = []
-      var arguments = passController == "true" ? ["controller: self"] : []
-      var labels: Set<String> = passController == "true" ? ["controller"] : []
+      var arguments = passController ? ["controller: self"] : []
+      var labels: Set<String> = passController ? ["controller"] : []
       for member in members {
-         guard let field = member.decl.as(VariableDeclSyntax.self),
-            field.attributes.attribute("Child") != nil,
+         guard let field = member.as(VariableDeclSyntax.self),
+            try !conditions.attributes(named: "Child", in: field.attributes).isEmpty,
             let name = field.bindings.first?.pattern.as(IdentifierPatternSyntax.self)?.identifier.text
          else { continue }
          var label = name.hasPrefix("_") ? String(name.dropFirst()) : name
@@ -84,7 +111,6 @@ public struct ViewControllerMacro: MemberMacro, MemberAttributeMacro, ExtensionM
          arguments.append("\(label): self.\(name).view")
       }
       let initializer = arguments.joined(separator: ", ")
-      let access = controller.modifiers.publicAccess
       var body: [CodeBlockItemSyntax] = []
       if !children.isEmpty {
          body.append("let __children: [UIViewController] = [\(raw: children.joined(separator: ", "))]")
@@ -95,46 +121,61 @@ public struct ViewControllerMacro: MemberMacro, MemberAttributeMacro, ExtensionM
       if !children.isEmpty {
          body.append("for __child in __newChildren { __child.didMove(toParent: self) }")
       }
+      body += try actions(for: root, members: members, conditions: conditions, in: context)
+      return CodeBlockItemListSyntax(body)
+   }
+
+   private static func actions(
+      for root: RootViewName,
+      members: [DeclSyntax],
+      conditions: ConditionalMembers,
+      in context: some MacroExpansionContext
+   ) throws -> [CodeBlockItemSyntax] {
+      var body: [CodeBlockItemSyntax] = []
       var controls: [[String]: TokenSyntax] = [:]
       for member in members {
-         guard let method = member.decl.as(FunctionDeclSyntax.self),
-            let binding = method.attributes.attribute("Action")?.actionBinding
-         else { continue }
-
-         var event: ExprSyntax = binding.event ?? ".touchUpInside"
-         if binding.controls.count > 1, let expression = binding.event {
-            let sharedEvent = context.makeUniqueName("__event")
-            body.append("let \(sharedEvent): UIControl.Event = \(expression.trimmed)\n")
-            event = "\(sharedEvent)"
+         if let directive = member.as(IfConfigDeclSyntax.self) {
+            var clauses = Array(directive.clauses)
+            for index in clauses.indices {
+               guard case .decls(let nested) = clauses[index].elements else { continue }
+               let branch = try conditions.members(in: nested, for: .controller)
+               let statements = try actions(for: root, members: branch, conditions: conditions, in: context)
+               clauses[index].elements = .statements(CodeBlockItemListSyntax(statements))
+            }
+            let conditional = IfConfigDeclSyntax(clauses: IfConfigClauseListSyntax(clauses))
+            body.append(CodeBlockItemSyntax(item: .decl(DeclSyntax(conditional)), trailingTrivia: .newline))
+            continue
          }
+         guard let method = member.as(FunctionDeclSyntax.self) else { continue }
+         let bindings = try conditions.attributes(named: "Action", in: method.attributes).compactMap(\.actionBinding)
+         guard !bindings.isEmpty else { continue }
          let call: ExprSyntax = method.signature.effectSpecifiers?.asyncSpecifier == nil
             ? "self?.\(method.name.trimmed)()"
             : "Task(priority: .userInitiated) { [weak self] in await self?.\(method.name.trimmed)() }"
          // UIControl deduplicates the same action when two paths resolve to one control.
          let action = context.makeUniqueName("__action")
          body.append("let \(action) = UIAction { [weak self] _ in \(call) }")
-         for path in binding.controls {
-            let control: TokenSyntax
-            if let existing = controls[path] {
-               control = existing
-            } else {
-               control = context.makeUniqueName("__control")
-               let value = root.read(path, into: &body, in: context)
-               body.append("let \(control): UIControl = \(value)\n")
-               controls[path] = control
+         for binding in bindings {
+            var event: ExprSyntax = binding.event ?? ".touchUpInside"
+            if binding.controls.count > 1, let expression = binding.event {
+               let sharedEvent = context.makeUniqueName("__event")
+               body.append("let \(sharedEvent): UIControl.Event = \(expression.trimmed)\n")
+               event = "\(sharedEvent)"
             }
-            body.append("\(control).addAction(\(action), for: \(event))")
+            for path in binding.controls {
+               let control: TokenSyntax
+               if let existing = controls[path] {
+                  control = existing
+               } else {
+                  control = context.makeUniqueName("__control")
+                  let value = root.read(path, into: &body, in: context)
+                  body.append("let \(control): UIControl = \(value)\n")
+                  controls[path] = control
+               }
+               body.append("\(control).addAction(\(action), for: \(event))")
+            }
          }
       }
-      return [
-         """
-         \(raw: access)final class __OutletAccess: Sendable {
-            fileprivate static let __shared = __OutletAccess()
-            private init() {}
-         }
-         """,
-         "var \(raw: root.property): \(raw: root.type) { view as! \(raw: root.type) }",
-         "\(raw: access)override func loadView() { \(CodeBlockItemListSyntax(body)) }"
-      ]
+      return body
    }
 }

@@ -57,6 +57,7 @@ let package = Package(
       .macro(
          name: "InstrumentsUIMacros",
          dependencies: [
+            .product(name: "SwiftIfConfig", package: "swift-syntax"),
             .product(name: "SwiftSyntax", package: "swift-syntax"),
             .product(name: "SwiftSyntaxBuilder", package: "swift-syntax"),
             .product(name: "SwiftSyntaxMacros", package: "swift-syntax"),
@@ -69,6 +70,7 @@ let package = Package(
          dependencies: [
             "InstrumentsUI",
             "InstrumentsUIMacros",
+            .product(name: "SwiftIfConfig", package: "swift-syntax"),
             .product(name: "SwiftSyntaxMacrosTestSupport", package: "swift-syntax")
          ],
          swiftSettings: commonSwiftSettings

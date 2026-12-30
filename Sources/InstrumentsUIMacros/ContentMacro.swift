@@ -32,7 +32,7 @@ public struct ContentMacro: PeerMacro {
       in context: some MacroExpansionContext
    ) throws -> [DeclSyntax] {
       guard let view = context.lexicalContext.first?.as(ClassDeclSyntax.self),
-         view.attributes.attribute("Reusable") != nil, declaration.is(VariableDeclSyntax.self)
+         try ConditionalMembers(in: context).contains("Reusable", in: view.attributes), declaration.is(VariableDeclSyntax.self)
       else {
          throw MacroExpansionErrorMessage("Declare @Content on a stored property directly in a @Reusable class")
       }

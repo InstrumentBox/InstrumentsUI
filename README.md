@@ -105,10 +105,14 @@ final class CounterViewController: UIViewController {
 
 - Paths start at the controller's `@RootView` and follow private stored properties through any number of `@View` instances. They cannot cross into a child controller's root view.
 - Each component can omit one leading underscore. An exact match takes priority. If the header declares both `button` and `_button`, use `\.header.button` and `\.header._button` to select them separately.
-- A single `@Action` applies the same event to every listed control. Listing two paths to the same control calls the handler only once.
+- A single `@Action` applies the same event to every listed control. Repeat the attribute on a method to use different events, for example `@Action(\.header.button)` and `@Action(\.footer.button, for: .touchDown)`. Repeating the same control and event, even through an alias, calls the handler only once. A bare `@Action` can also expose the same synchronous method as a selector.
 - The compiler checks each path and its result type. The property must match the outlet type. Each action path must end at a `UIControl`.
 
 Declare bindings and private stored properties directly in the class body. Macros cannot collect them from extensions. The view generates readers for private stored instance properties without accessor blocks. Their types must be visible in the module.
+
+The macros follow `#if`, `#elseif` and `#else` in the client target. Keep conditional children and their matching `setup` parameters in sync. The same rules apply to private subviews, bindings and `@Content` properties.
+
+With `#if canImport(...)`, prefer wrapping the entire declaration. This lets Swift select each method's bindings independently. The whole declaration is required when the condition controls a class macro used by its members or whether a bare `@Action` adds an Objective-C selector.
 
 The first reader requires the paired controller and a key available only in its file. Each nested reader takes the preceding reader's result. You can bind a subview before adding it to the hierarchy. Once it has a controller in its responder chain, reading through it requires that controller to own the binding. Moving it to another controller and reading through the old binding triggers a precondition failure. Helpers prefixed with `__` are implementation details.
 

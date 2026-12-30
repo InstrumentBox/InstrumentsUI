@@ -142,8 +142,9 @@ public macro Action() = #externalMacro(module: "InstrumentsUIMacros", type: "Act
 /// Connects a parameterless method to one or more private controls on the root view.
 /// Paths start at the root and can traverse nested `@View` properties.
 /// Each component can omit one leading underscore. An exact name takes precedence.
-/// Multiple paths to the same control trigger the handler once per event.
-/// The same event applies to every control. Outlets are optional.
+/// Each attribute applies one event to all its controls. Repeat it to bind other events.
+/// Multiple paths to the same control trigger the handler once per event, even across attributes.
+/// Outlets are optional.
 /// Async methods run in a task with `.userInitiated` priority.
 @attached(peer)
 public macro Action(

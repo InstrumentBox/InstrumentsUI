@@ -32,14 +32,6 @@ extension TokenSyntax {
    }
 }
 
-extension AttributeListSyntax {
-   func attribute(_ name: String) -> AttributeSyntax? {
-      compactMap { $0.as(AttributeSyntax.self) }.first {
-         $0.attributeName.trimmedDescription.split(separator: ".").last == Substring(name)
-      }
-   }
-}
-
 extension ExprSyntax {
    var viewPath: [String]? {
       guard let path = self.as(KeyPathExprSyntax.self),
@@ -114,7 +106,7 @@ struct RootViewName {
 
    init(in context: some MacroExpansionContext) throws {
       guard let controller = context.lexicalContext.first?.as(ClassDeclSyntax.self),
-         controller.attributes.attribute("ViewController") != nil
+         try ConditionalMembers(in: context).contains("ViewController", in: controller.attributes)
       else {
          throw MacroExpansionErrorMessage("Declare this member directly in a @ViewController class")
       }

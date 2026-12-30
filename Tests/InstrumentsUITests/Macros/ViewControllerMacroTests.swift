@@ -25,6 +25,7 @@
 #if canImport(InstrumentsUIMacros)
 
 import InstrumentsUIMacros
+import SwiftIfConfig
 import SwiftSyntaxMacrosTestSupport
 import Testing
 
@@ -94,6 +95,52 @@ struct ViewControllerMacroTests {
       )
    }
 
+   @Test("Reader aliases follow the client's active declarations", arguments: [true, false])
+   func conditionalReaders(debug: Bool) {
+      let declarations = """
+         private let _button = UIButton()
+      #if os(iOS) && DEBUG
+         private let button = UIButton()
+      #elseif os(iOS)
+         private let label = UILabel()
+      #else
+         private let other = UIControl()
+      #endif
+      """
+      let readers = debug
+         ? #"static let __read_button = InstrumentsUI.__ViewReader(\Header.button)"#
+         : """
+         static let __read_label = InstrumentsUI.__ViewReader(\\Header.label)
+
+            static let __read_button = __read__button
+         """
+      assertMacroExpansion(
+         """
+         @View
+         final class Header: UIView {
+         \(declarations)
+         }
+         """,
+         expandedSource: """
+         final class Header: UIView {
+         \(declarations)
+
+            static let __read__button = InstrumentsUI.__ViewReader(\\Header._button)
+
+            \(readers)
+         }
+         """,
+         macros: ["View": ViewMacro.self],
+         indentationWidth: .spaces(3),
+         buildConfiguration: StaticBuildConfiguration(
+            customConditions: debug ? ["DEBUG"] : [],
+            targetOSs: ["iOS"],
+            languageVersion: .init(6),
+            compilerVersion: .init(6, 4)
+         )
+      )
+   }
+
    @Test("Nested outlets pass the result of the root reader to the subview reader")
    func nestedOutlet() {
       assertMacroExpansion(
@@ -119,14 +166,16 @@ struct ViewControllerMacroTests {
       )
    }
 
-   @Test("An async action can bind an escaped outlet name and another control alongside a manual selector")
+   @Test("Repeated attributes share one async action and keep each event")
    func controller() {
       assertMacroExpansion(
          #"""
          @ViewController(passController: true)
          final class ListViewController: UIViewController {
             @Outlet private var `switch`: UISwitch
-            @Action(\.`switch`, \._retry, \.`switch`) private func refresh() async {}
+            @Action(\.`switch`, \._retry, \.`switch`)
+            @Action(\._retry, for: .touchDown)
+            private func refresh() async {}
             @Action func cancel() {}
          }
          """#,
@@ -161,6 +210,7 @@ struct ViewControllerMacroTests {
                __macro_local_9__controlfMu_.addAction(__macro_local_8__actionfMu_, for: .touchUpInside)
                let __macro_local_9__controlfMu0_: UIControl = ListView.__read__retry(self, Self.__OutletAccess.__shared).__value
                __macro_local_9__controlfMu0_.addAction(__macro_local_8__actionfMu_, for: .touchUpInside)
+               __macro_local_9__controlfMu0_.addAction(__macro_local_8__actionfMu_, for: .touchDown)
             }
          }
 

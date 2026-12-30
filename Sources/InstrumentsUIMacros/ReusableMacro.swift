@@ -52,14 +52,25 @@ public struct ReusableMacro: MemberMacro, ExtensionMacro {
       guard let view = declaration.as(ClassDeclSyntax.self) else {
          throw MacroExpansionErrorMessage("Use @Reusable on a UIView subclass")
       }
-      let members = view.memberBlock.members
-      let methods = members.compactMap { $0.decl.as(FunctionDeclSyntax.self) }.filter { !$0.modifiers.isTypeMember }
-      var result = try initializers(for: view, methods: methods)
+      return try ConditionalMembers(in: context).expand(view.memberBlock.members, for: .reusable) { members, conditions in
+         try self.members(for: view, members: members, conditions: conditions, in: context)
+      }
+   }
+
+   private static func members(
+      for view: ClassDeclSyntax,
+      members: [DeclSyntax],
+      conditions: ConditionalMembers,
+      in context: some MacroExpansionContext
+   ) throws -> [DeclSyntax] {
+      let methods = members.compactMap { $0.as(FunctionDeclSyntax.self) }.filter { !$0.modifiers.isTypeMember }
+      let hasInitializer = members.contains { $0.is(InitializerDeclSyntax.self) }
+      var result = hasInitializer ? [] : try initializers(for: view, methods: methods)
       var properties: [ContentProperty] = []
       var names: Set<String> = []
       for member in members {
-         guard let field = member.decl.as(VariableDeclSyntax.self),
-            field.attributes.attribute("Content") != nil
+         guard let field = member.as(VariableDeclSyntax.self),
+            try !conditions.attributes(named: "Content", in: field.attributes).isEmpty
          else { continue }
          do {
             let property = try ContentProperty(field)
@@ -68,6 +79,7 @@ public struct ReusableMacro: MemberMacro, ExtensionMacro {
             }
             properties.append(property)
          } catch {
+            if conditions.isConditional { throw error }
             context.addDiagnostics(from: error, node: field)
             return result
          }
@@ -75,7 +87,7 @@ public struct ReusableMacro: MemberMacro, ExtensionMacro {
       guard !properties.isEmpty else { return result }
 
       let access = view.modifiers.publicAccess
-      let content = members.first { $0.decl.asProtocol(NamedDeclSyntax.self)?.name.text == "Content" }
+      let content = members.first { $0.asProtocol(NamedDeclSyntax.self)?.name.text == "Content" }
       if content == nil {
          let protocolDecl = try ProtocolDeclSyntax("@MainActor \(raw: access)protocol Content") {
             for property in properties { property.requirement }
@@ -83,7 +95,7 @@ public struct ReusableMacro: MemberMacro, ExtensionMacro {
          result.append(DeclSyntax(protocolDecl))
       }
       if !methods.contains(where: { $0.name.text == "configure" }) {
-         let isProtocol = content?.decl.is(ProtocolDeclSyntax.self) ?? true
+         let isProtocol = content?.is(ProtocolDeclSyntax.self) ?? true
          let contentType = isProtocol ? "any Content" : "Content"
          let configure = try FunctionDeclSyntax("\(raw: access)func configure(with content: \(raw: contentType))") {
             for property in properties { property.update }
@@ -97,7 +109,6 @@ public struct ReusableMacro: MemberMacro, ExtensionMacro {
       for view: ClassDeclSyntax,
       methods: [FunctionDeclSyntax]
    ) throws -> [DeclSyntax] {
-      guard !view.memberBlock.members.contains(where: { $0.decl.is(InitializerDeclSyntax.self) }) else { return [] }
       let hooks = methods.filter { $0.name.text == "setup" }
       guard let setup = hooks.first else { return [] }
       guard hooks.count == 1, setup.signature.parameterClause.parameters.isEmpty,

@@ -41,6 +41,19 @@ final class BindingViewController: UIViewController {
 @ViewController
 final class ActionViewController: UIViewController {
    private(set) var events: [UIControl.Event] = []
+   private(set) var hits = 0
+
+   @Action(\.button)
+   @Action(\._button)
+#if canImport(UIKit)
+   @InstrumentsUI.Action(\.button, \.view, for: .touchDown)
+#else
+   @Action(\.missing)
+#endif
+   @Action
+   func recordHit() {
+      hits += 1
+   }
 
    @Action(\.button, \._button, \.view)
    private func tap() {
@@ -51,6 +64,31 @@ final class ActionViewController: UIViewController {
    private func press() {
       events.append(.touchDown)
    }
+}
+
+@ViewController
+final class ConditionalViewController: UIViewController {
+#if DEBUG
+   @Child let debugViewController = ChildProbe()
+   @Outlet(\.debugBar.debugButton) var button: UIButton
+
+#if os(watchOS)
+   @Action(\.missing) private func tap() {}
+#elseif canImport(UIKit)
+   @Action(\.debugBar.debugButton)
+   private func tap() {
+      button.isSelected.toggle()
+   }
+#endif
+#else
+   @Child let releaseViewController = ChildProbe()
+   @Outlet(\.releaseBar.releaseButton) var button: UIButton
+
+   @Action(\.releaseBar.releaseButton)
+   private func tap() {
+      button.isSelected.toggle()
+   }
+#endif
 }
 
 @ViewController
@@ -193,6 +231,33 @@ struct ViewControllerIntegrationTests {
       let next = controller.actionView
       #expect(next !== root)
       try checkActions(in: next)
+   }
+
+   @Test("Repeated actions preserve the selector and register each control and event once")
+   func repeatedActions() throws {
+      let controller = ActionViewController()
+      let controls = controller.actionView.subviews.compactMap { $0 as? UIControl }
+      try #require(controls.count == 2)
+      controls[0].sendActions(for: .touchUpInside)
+      #expect(controller.hits == 1)
+      controls[0].sendActions(for: .touchDown)
+      #expect(controller.hits == 2)
+      controls[1].sendActions(for: .touchUpInside)
+      #expect(controller.hits == 2)
+      controls[1].sendActions(for: .touchDown)
+      #expect(controller.hits == 3)
+      controller.perform(#selector(ActionViewController.recordHit))
+      #expect(controller.hits == 4)
+   }
+
+   @Test("Conditional children, nested outlets and actions use the active branch")
+   func conditionalBindings() throws {
+      let controller = ConditionalViewController()
+      let root = controller.conditionalView
+      try #require(controller.children.count == 1)
+      #expect(root.subviews.first === controller.children.first?.view)
+      controller.button.sendActions(for: .touchUpInside)
+      #expect(controller.button.isSelected)
    }
 
    @Test("Exact names take priority over aliases for both outlets and actions")

@@ -37,7 +37,9 @@ public struct RootViewMacro: MemberMacro {
       else {
          throw MacroExpansionErrorMessage("Use @RootView on a class named SomeView paired with SomeViewController")
       }
-      return try ViewMacro.members(for: view, isRoot: true)
+      return try ConditionalMembers(in: context).expand(view.memberBlock.members, for: .view) { members, _ in
+         try ViewMacro.members(for: view, isRoot: true, members: members)
+      }
    }
 }
 
@@ -51,10 +53,16 @@ public struct ViewMacro: MemberMacro {
       guard let view = declaration.as(ClassDeclSyntax.self) else {
          throw MacroExpansionErrorMessage("@View requires a UIView subclass")
       }
-      return try members(for: view, isRoot: false)
+      return try ConditionalMembers(in: context).expand(view.memberBlock.members, for: .view) { members, _ in
+         try self.members(for: view, isRoot: false, members: members)
+      }
    }
 
-   fileprivate static func members(for view: ClassDeclSyntax, isRoot: Bool) throws -> [DeclSyntax] {
+   fileprivate static func members(
+      for view: ClassDeclSyntax,
+      isRoot: Bool,
+      members: [DeclSyntax]
+   ) throws -> [DeclSyntax] {
       var readers: [DeclSyntax] = []
       let source: String
       if isRoot {
@@ -64,8 +72,8 @@ public struct ViewMacro: MemberMacro {
          source = view.name.text
       }
       var names: Set<String> = []
-      for member in view.memberBlock.members {
-         guard let field = member.decl.as(VariableDeclSyntax.self),
+      for member in members {
+         guard let field = member.as(VariableDeclSyntax.self),
             field.modifiers.contains(where: { $0.name.text == "private" && $0.detail == nil }),
             !field.modifiers.isTypeMember
          else { continue }
@@ -85,13 +93,12 @@ public struct ViewMacro: MemberMacro {
          guard !alias.isEmpty, !names.contains(alias) else { continue }
          readers.append("static let __read_\(raw: alias) = __read_\(raw: name)")
       }
-      return readers + (try initializers(for: view))
+      return readers + (try initializers(for: view, members: members))
    }
 
-   private static func initializers(for view: ClassDeclSyntax) throws -> [DeclSyntax] {
-      let members = view.memberBlock.members
-      guard !members.contains(where: { $0.decl.is(InitializerDeclSyntax.self) }) else { return [] }
-      let hooks = members.compactMap { $0.decl.as(FunctionDeclSyntax.self) }.filter {
+   private static func initializers(for view: ClassDeclSyntax, members: [DeclSyntax]) throws -> [DeclSyntax] {
+      guard !members.contains(where: { $0.is(InitializerDeclSyntax.self) }) else { return [] }
+      let hooks = members.compactMap { $0.as(FunctionDeclSyntax.self) }.filter {
          $0.name.text == "setup" && !$0.modifiers.isTypeMember
       }
       guard let setup = hooks.first else { return [] }

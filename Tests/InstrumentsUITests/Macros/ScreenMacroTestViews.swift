@@ -47,6 +47,34 @@ final class ActionView: UIView {
    }
 }
 
+@View
+final class ConditionalBar: UIView {
+#if DEBUG
+   private let _debugButton = UIButton()
+#else
+   private let _releaseButton = UIButton()
+#endif
+}
+
+@RootView
+final class ConditionalView: UIView {
+#if DEBUG
+   private let _debugBar = ConditionalBar()
+
+   private func setup(debugView: UIView) {
+      addSubview(debugView)
+      addSubview(_debugBar)
+   }
+#else
+   private let _releaseBar = ConditionalBar()
+
+   private func setup(releaseView: UIView) {
+      addSubview(releaseView)
+      addSubview(_releaseBar)
+   }
+#endif
+}
+
 @RootView
 final class ExactNameView: UIView {
    private let _button = UIButton()
