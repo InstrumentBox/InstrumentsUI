@@ -1,5 +1,5 @@
 //
-//  RootControllerDelegate.swift
+//  RootController.Delegate.swift
 //
 //  Copyright © 2022 Aleksei Zaikin.
 //
@@ -27,31 +27,45 @@
 public import UIKit
 
 extension RootController {
-   @objc(IURootControllerDelegate)
+   public enum Operation: Sendable {
+      /// Adds a child to an empty root.
+      case insert
+      /// Switches from one child to another.
+      case replace
+      /// Clears the root's content.
+      case remove
+   }
+
    @MainActor
-   public protocol Delegate: NSObjectProtocol {
-      @objc(
-         rootController:
-         propertiesForTransitionFromPreviousViewController:
-         toCurrentViewController:
-      )
-      optional func rootController(
+   public protocol Delegate: AnyObject {
+      func rootController(_ rootController: RootController, willShow contentViewController: UIViewController?)
+
+      /// Reports the visible child, including the original child after a cancelled transition.
+      func rootController(_ rootController: RootController, didShow contentViewController: UIViewController?)
+
+      /// Returns an animator for the change, or `nil` to use the default cross-dissolve.
+      /// The source is `nil` for insertion and the destination is `nil` for removal.
+      func rootController(
          _ rootController: RootController,
-         propertiesForTransitionFrom previous: UIViewController?,
+         animationControllerFor operation: Operation,
+         from previous: UIViewController?,
          to current: UIViewController?
-      ) -> RootTransitionProperties
+      ) -> (any UIViewControllerAnimatedTransitioning)?
+   }
+}
 
-      @objc(rootController:willShowContentViewController:)
-      optional func rootController(
-         _ rootController: RootController,
-         willShow contentViewController: UIViewController?
-      )
+extension RootController.Delegate {
+   public func rootController(_ rootController: RootController, willShow contentViewController: UIViewController?) {}
 
-      @objc(rootController:didShowContentViewController:)
-      optional func rootController(
-         _ rootController: RootController,
-         didShow contentViewController: UIViewController?
-      )
+   public func rootController(_ rootController: RootController, didShow contentViewController: UIViewController?) {}
+
+   public func rootController(
+      _ rootController: RootController,
+      animationControllerFor operation: RootController.Operation,
+      from previous: UIViewController?,
+      to current: UIViewController?
+   ) -> (any UIViewControllerAnimatedTransitioning)? {
+      nil
    }
 }
 

@@ -29,7 +29,7 @@ import Testing
 import UIKit
 
 @MainActor
-private final class RootDelegate: NSObject, RootController.Delegate {
+private final class RootDelegate: RootController.Delegate {
    enum Event: Equatable {
       case willShow(UIViewController?)
       case didShow(UIViewController?)
@@ -37,15 +37,6 @@ private final class RootDelegate: NSObject, RootController.Delegate {
 
    private(set) var events: [Event] = []
    var onWillShow: ((UIViewController?) -> Void)?
-   var duration: TimeInterval = 0.05
-
-   func rootController(
-      _ rootController: RootController,
-      propertiesForTransitionFrom previous: UIViewController?,
-      to current: UIViewController?
-   ) -> RootTransitionProperties {
-      RootTransitionProperties(duration: duration, options: .transitionCrossDissolve)
-   }
 
    func rootController(_ rootController: RootController, willShow contentViewController: UIViewController?) {
       events.append(.willShow(contentViewController))
@@ -60,6 +51,11 @@ private final class RootDelegate: NSObject, RootController.Delegate {
 private final class RootChild: UIViewController {
    private(set) var moves: [String] = []
    var onLoad: (() -> Void)?
+
+#if os(iOS) || os(visionOS)
+   override var supportedInterfaceOrientations: UIInterfaceOrientationMask { .landscapeRight }
+   override var preferredInterfaceOrientationForPresentation: UIInterfaceOrientation { .landscapeRight }
+#endif
 
    override func viewDidLoad() {
       super.viewDidLoad()
@@ -80,6 +76,55 @@ private final class RootChild: UIViewController {
 @MainActor
 @Suite("Root controller")
 struct RootControllerTests {
+   @Test("An empty root rejects itself and its ancestors without loading its view")
+   func emptyRoot() {
+      let root = RootController()
+      let delegate = RootDelegate()
+      root.delegate = delegate
+      #expect(root.contentViewController == nil)
+      #expect(!root.isViewLoaded)
+
+      var completions: [Bool] = []
+      root.setContentViewController(root, animated: false) { completions.append($0) }
+      let parent = UIViewController()
+      parent.addChild(root)
+      root.didMove(toParent: parent)
+      root.setContentViewController(parent, animated: false) { completions.append($0) }
+      #expect(completions == [false, false])
+      #expect(root.contentViewController == nil)
+      #expect(root.children.isEmpty)
+      #expect(!root.isViewLoaded)
+      #expect(delegate.events.isEmpty)
+   }
+
+   @Test("System preferences follow the current child and reset when cleared")
+   func systemPreferences() {
+      let root = RootController()
+      root.loadViewIfNeeded()
+#if os(iOS) || os(visionOS)
+      let defaultMask = root.supportedInterfaceOrientations
+      let defaultOrientation = root.preferredInterfaceOrientationForPresentation
+#endif
+
+      for child: UIViewController? in [UIViewController(), RootChild(), nil] {
+         root.contentViewController = child
+#if os(iOS)
+         #expect(root.childForStatusBarStyle === child)
+         #expect(root.childForStatusBarHidden === child)
+#elseif os(tvOS)
+         #expect(root.childViewControllerForUserInterfaceStyle === child)
+#endif
+#if os(iOS) || os(visionOS)
+         let mask = child?.supportedInterfaceOrientations ?? defaultMask
+         let orientation = child?.preferredInterfaceOrientationForPresentation ?? defaultOrientation
+         #expect(root.childForHomeIndicatorAutoHidden === child)
+         #expect(root.childForScreenEdgesDeferringSystemGestures === child)
+         #expect(root.supportedInterfaceOrientations == mask)
+         #expect(root.preferredInterfaceOrientationForPresentation == orientation)
+#endif
+      }
+   }
+
    @Test("Selecting content before loading installs only the last child on first load")
    func initialContent() {
       let initial = UIViewController()
@@ -88,7 +133,9 @@ struct RootControllerTests {
       let delegate = RootDelegate()
       root.delegate = delegate
 
-      root.contentViewController = selected
+      var completions: [Bool] = []
+      root.setContentViewController(selected, animated: false) { completions.append($0) }
+      #expect(completions == [true])
       #expect(root.contentViewController === selected)
       #expect(!root.isViewLoaded)
       #expect(!selected.isViewLoaded)
@@ -102,6 +149,51 @@ struct RootControllerTests {
       #expect(selected.viewIfLoaded?.isDescendant(of: root.view) == true)
       #expect(selected.moves == ["willAdd", "didAdd"])
       #expect(delegate.events.isEmpty)
+      #expect(completions == [true])
+   }
+
+   @Test("The first selection can load the root from its completion")
+   func loadFromCompletion() {
+      let root = RootController()
+      let child = RootChild()
+      root.setContentViewController(child, animated: true) { completed in
+         #expect(completed)
+         #expect(!root.isViewLoaded)
+         root.loadViewIfNeeded()
+      }
+      #expect(root.children == [child])
+      #expect(child.viewIfLoaded?.isDescendant(of: root.view) == true)
+      #expect(child.moves == ["willAdd", "didAdd"])
+   }
+
+   @Test("Selecting another container's child preserves both hierarchies")
+   func childOfAnotherContainer() {
+      let child = RootChild()
+      let owner = RootController(contentViewController: child)
+      let other = RootController(contentViewController: child)
+      owner.loadViewIfNeeded()
+      other.loadViewIfNeeded()
+      #expect(other.contentViewController == nil)
+      #expect(RootController(contentViewController: child).contentViewController == nil)
+
+      let first = UIViewController()
+      let root = RootController(contentViewController: first)
+      let delegate = RootDelegate()
+      root.delegate = delegate
+
+      var completions: [Bool] = []
+      root.setContentViewController(child, animated: false) { completions.append($0) }
+      #expect(!root.isViewLoaded)
+      root.loadViewIfNeeded()
+      root.setContentViewController(child, animated: false) { completions.append($0) }
+
+      #expect(completions == [false, false])
+      #expect(delegate.events.isEmpty)
+      #expect(root.children == [first])
+      #expect(root.contentViewController === first)
+      #expect(owner.children == [child])
+      #expect(child.view.isDescendant(of: owner.view))
+      #expect(child.moves == ["willAdd", "didAdd"])
    }
 
    @Test("Selecting the current child preserves its view without moves or delegate callbacks")
@@ -113,7 +205,9 @@ struct RootControllerTests {
       let delegate = RootDelegate()
       root.delegate = delegate
 
-      root.contentViewController = child
+      var completions: [Bool] = []
+      root.setContentViewController(child, animated: false) { completions.append($0) }
+      #expect(completions == [true])
       #expect(root.children == [child])
       #expect(child.parent === root)
       #expect(child.viewIfLoaded === view)
@@ -132,7 +226,12 @@ struct RootControllerTests {
       let delegate = RootDelegate()
       root.delegate = delegate
 
-      root.setContentViewController(second, animated: false)
+      var completions: [Bool] = []
+      root.setContentViewController(second, animated: false) { finished in
+         #expect(delegate.events == [.willShow(second), .didShow(second)])
+         completions.append(finished)
+      }
+      #expect(completions == [true])
       #expect(first.parent == nil)
       #expect(firstView.superview == nil)
       #expect(first.moves == ["willAdd", "didAdd", "willRemove", "didRemove"])
@@ -230,15 +329,16 @@ struct RootControllerTests {
       #expect(next.viewIfLoaded?.isDescendant(of: root.view) == true)
    }
 
-   @Test("A zero duration transition finishes before returning")
-   func zeroDuration() {
+   @Test("Disabled animations finish before returning")
+   func disabledAnimations() {
       let root = RootController(contentViewController: UIViewController())
       root.loadViewIfNeeded()
       let delegate = RootDelegate()
-      delegate.duration = 0
       root.delegate = delegate
 
-      root.setContentViewController(nil, animated: true)
+      UIView.performWithoutAnimation {
+         root.setContentViewController(nil, animated: true)
+      }
       root.contentViewController = nil
       #expect(root.children.isEmpty)
       #expect(delegate.events == [.willShow(nil), .didShow(nil)])

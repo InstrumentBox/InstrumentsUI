@@ -27,6 +27,8 @@
 import UIKit
 
 final class RootTransitionView: UIView {
+   private var _contentConstraints: [NSLayoutConstraint] = []
+
    init() {
       super.init(frame: .zero)
 
@@ -35,6 +37,22 @@ final class RootTransitionView: UIView {
    }
 
    required init?(coder: NSCoder) { nil }
+
+   func embed(_ content: UIView?) {
+      unpinContent()
+      guard let content else { return }
+      if content.superview !== self {
+         addSubview(content)
+      }
+      prepareForConstraints(content)
+      _contentConstraints = content.edgesAnchor.constraints(equalTo: edgesAnchor)
+      activateConstraints { _contentConstraints }
+   }
+
+   func unpinContent() {
+      NSLayoutConstraint.deactivate(_contentConstraints)
+      _contentConstraints.removeAll()
+   }
 }
 
 #endif

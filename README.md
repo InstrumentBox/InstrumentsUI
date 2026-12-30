@@ -110,6 +110,70 @@ func configure(with content: any Content) {
 
 Without `@Bind`, the view keeps its reuse and initialization behavior. You can supply your own `Content` and `configure`, including a protocol with methods for requesting artwork at a specific size.
 
+## Switch the root content
+
+Install `RootController()` as the window's root and assign `contentViewController` when the first screen is ready. You can also pass the initial controller to `RootController(contentViewController:)`. Selecting content before the root loads keeps view creation lazy.
+
+For a loaded root, `setContentViewController(_:animated:completion:)` uses a 0.25-second cross-dissolve when `animated` is `true` and no custom animator is provided. The current child controls status bar appearance, home indicator visibility, system gesture deferral and supported orientations on iOS.
+
+To customize the animation, implement `rootController(_:animationControllerFor:from:to:)` on `RootController.Delegate`. The example below slides between two screens and uses the default cross-dissolve when adding the first screen or clearing the root. Keep a strong reference to the coordinator because `root.delegate` is weak.
+
+```swift
+import InstrumentsUI
+import UIKit
+
+@MainActor
+final class SlideAnimator: NSObject, UIViewControllerAnimatedTransitioning {
+   func transitionDuration(using context: (any UIViewControllerContextTransitioning)?) -> TimeInterval {
+      0.3
+   }
+
+   func animateTransition(using context: any UIViewControllerContextTransitioning) {
+      let container = context.containerView
+      let incoming = context.view(forKey: .to)
+      let outgoing = context.view(forKey: .from)
+      let offset = CGAffineTransform(translationX: container.bounds.width, y: 0)
+      if let incoming {
+         container.addSubview(incoming)
+         incoming.transform = offset
+      }
+      UIView.animate(withDuration: transitionDuration(using: context)) {
+         incoming?.transform = .identity
+         outgoing?.transform = offset.inverted()
+      } completion: { _ in
+         context.completeTransition(!context.transitionWasCancelled)
+      }
+   }
+}
+
+@MainActor
+final class RootCoordinator: RootController.Delegate {
+   let root: RootController
+
+   init(root: RootController) {
+      self.root = root
+      root.delegate = self
+   }
+
+   func show(_ screen: UIViewController) {
+      root.setContentViewController(screen, animated: true)
+   }
+
+   func rootController(
+      _ rootController: RootController,
+      animationControllerFor operation: RootController.Operation,
+      from previous: UIViewController?,
+      to current: UIViewController?
+   ) -> (any UIViewControllerAnimatedTransitioning)? {
+      operation == .replace ? SlideAnimator() : nil
+   }
+}
+```
+
+The delegate receives `.insert` when the source is `nil`, `.replace` when both children exist, and `.remove` when the destination is `nil`. Returning `nil` selects the default animation. The root supports noninteractive transitions. The animator must call `completeTransition(_:)` even when the transition is cancelled.
+
+Use `RootController.Delegate` for `willShow` and `didShow` notifications. On cancellation, `didShow` reports the restored child. Completion runs after `didShow` and reports whether the requested content was selected. During a transition only the last pending request is kept. Superseded requests complete with `false`.
+
 ## Tests
 
 Run `swift test` for macro expansions and diagnostics. Run the `InstrumentsUI` scheme on an iOS simulator for UIKit integration tests.

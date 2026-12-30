@@ -28,7 +28,6 @@ public import UIKit
 
 @MainActor
 extension UIViewController {
-   @objc
    public var rootController: RootController? {
       if let controller = parent as? RootController {
          return controller
