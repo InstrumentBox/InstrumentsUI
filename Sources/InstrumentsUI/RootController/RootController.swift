@@ -32,8 +32,10 @@ open class RootController: UIViewController {
    @IBOutlet
    open weak var delegate: (any Delegate)?
 
-   private let _transitionView = RootTransitionView()
+   private lazy var _transitionView = RootTransitionView()
    private var _contentViewController: UIViewController?
+   private var _isTransitioning = false
+   private var _pendingTransition: (content: UIViewController?, animated: Bool)?
 
    // MARK: - Init
 
@@ -53,23 +55,26 @@ open class RootController: UIViewController {
 
    @objc
    open override func loadView() {
-      view = UIView()
-
-      view.backgroundColor = nil
-      view.addSubview(_transitionView)
+      let rootView = UIView()
+      rootView.addSubview(_transitionView)
       activateConstraints {
-         _transitionView.edgesAnchor.constraints(equalTo: view.edgesAnchor)
+         _transitionView.edgesAnchor.constraints(equalTo: rootView.edgesAnchor)
       }
+      view = rootView
 
-      if let _contentViewController, _contentViewController.parent == nil {
-         addChild(_contentViewController)
-         _transitionView.addSubview(_contentViewController.view)
-         prepareForConstraints(_contentViewController.view)
-         activateConstraints {
-            _contentViewController.view.edgesAnchor.constraints(equalTo: _transitionView.edgesAnchor)
-         }
-         _contentViewController.didMove(toParent: self)
+      guard !_isTransitioning, let content = _contentViewController,
+         content.parent == nil || content.parent === self
+      else { return }
+      _isTransitioning = true
+      let needsContainment = content.parent == nil
+      if needsContainment {
+         addChild(content)
       }
+      _embedView(of: content)
+      if needsContainment {
+         content.didMove(toParent: self)
+      }
+      _finishTransition()
    }
 
    // MARK: - Content Controller Managing
@@ -84,63 +89,86 @@ open class RootController: UIViewController {
       }
    }
 
+   /// Replaces the current child without loading the root view.
+   /// During a transition, only the latest request is applied after the current one finishes.
    @objc(setContentViewController:animated:)
    open func setContentViewController(_ contentViewController: UIViewController?, animated: Bool) {
-      if isViewLoaded {
-         delegate?.rootController?(self, willShow: contentViewController)
+      guard contentViewController !== self else { return }
+      if _isTransitioning {
+         _pendingTransition = (contentViewController, animated)
+         return
       }
+      _replaceContent(with: contentViewController, animated: animated)
+   }
 
-      let previousContentViewController = _contentViewController
-      _contentViewController = contentViewController
+   private func _replaceContent(with current: UIViewController?, animated: Bool) {
+      guard current !== _contentViewController else { return }
+      _isTransitioning = true
+      let previous = _contentViewController?.parent === self ? _contentViewController : nil
+      let wasLoaded = isViewLoaded
+      if wasLoaded {
+         delegate?.rootController?(self, willShow: current)
+      }
+      _contentViewController = current
+      previous?.willMove(toParent: nil)
 
-      guard isViewLoaded else {
+      guard wasLoaded else {
+         previous?.viewIfLoaded?.removeFromSuperview()
+         previous?.removeFromParent()
+         _finishTransition()
          return
       }
 
-      _performTransition(
-         from: previousContentViewController,
-         to: _contentViewController,
-         animated: animated
-      ) { [self] in
-         delegate?.rootController?(self, didShow: contentViewController)
-      }
-   }
-
-   private func _performTransition(
-      from previous: UIViewController?,
-      to current: UIViewController?,
-      animated: Bool,
-      completion: @escaping () -> Void
-   ) {
-      previous?.willMove(toParent: nil)
       if let current {
          addChild(current)
-         _transitionView.addSubview(current.view)
-         prepareForConstraints(current.view)
-         activateConstraints {
-            current.view.edgesAnchor.constraints(equalTo: _transitionView.edgesAnchor)
-         }
       }
-
       let properties = delegate?.rootController?(
          self,
          propertiesForTransitionFrom: previous,
          to: current
       ) ?? .default
 
+      let changes = { [self] in
+         previous?.viewIfLoaded?.removeFromSuperview()
+         if let current {
+            _embedView(of: current)
+         }
+         _transitionView.layoutIfNeeded()
+      }
+      let completion = { [self] in
+         previous?.removeFromParent()
+         current?.didMove(toParent: self)
+         delegate?.rootController?(self, didShow: current)
+         _finishTransition()
+      }
+      guard animated, properties.duration > 0, UIView.areAnimationsEnabled else {
+         UIView.performWithoutAnimation(changes)
+         completion()
+         return
+      }
       UIView.transition(
          with: _transitionView,
-         duration: animated ? properties.duration : 0.0,
+         duration: properties.duration,
          options: properties.options,
-         animations: {
-            previous?.view.removeFromSuperview()
-         },
-         completion: { [self] _ in
-            previous?.removeFromParent()
-            current?.didMove(toParent: self)
-            completion()
-         }
+         animations: changes,
+         completion: { _ in completion() }
       )
+   }
+
+   private func _embedView(of content: UIViewController) {
+      guard let contentView = content.view, contentView.superview !== _transitionView else { return }
+      _transitionView.addSubview(contentView)
+      prepareForConstraints(contentView)
+      activateConstraints {
+         contentView.edgesAnchor.constraints(equalTo: _transitionView.edgesAnchor)
+      }
+   }
+
+   private func _finishTransition() {
+      _isTransitioning = false
+      guard let pending = _pendingTransition else { return }
+      _pendingTransition = nil
+      _replaceContent(with: pending.content, animated: pending.animated)
    }
 }
 
