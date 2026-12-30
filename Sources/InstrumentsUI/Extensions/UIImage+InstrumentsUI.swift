@@ -32,7 +32,7 @@ extension UIImage {
       size: CGSize = CGSize(width: 1.0, height: 1.0),
       isOpaque: Bool = true
    ) -> UIImage? {
-      let format: UIGraphicsImageRendererFormat = .default()
+      let format = UIGraphicsImageRendererFormat.preferred()
       format.opaque = isOpaque
       let renderer = UIGraphicsImageRenderer(size: size, format: format)
       return renderer.image { context in
