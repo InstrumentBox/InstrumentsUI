@@ -26,38 +26,32 @@
 
 public import UIKit
 
-@IBDesignable
 @MainActor
 open class SketchShadowView: UIView {
-   @IBInspectable
    open var shadowColor: UIColor? = .black {
       didSet {
          updateShadowColor()
       }
    }
 
-   @IBInspectable
    open var shadowOpacity: Float = 0.0 {
       didSet {
          layer.shadowOpacity = shadowOpacity
       }
    }
 
-   @IBInspectable
    open var shadowOffset: CGSize = .zero {
       didSet {
          layer.shadowOffset = shadowOffset
       }
    }
 
-   @IBInspectable
    open var shadowBlur: CGFloat = 0.0 {
       didSet {
          layer.shadowRadius = shadowBlur / 2.0
       }
    }
 
-   @IBInspectable
    open var shadowSpread: CGFloat = 0.0 {
       didSet {
          updateShadowPath()

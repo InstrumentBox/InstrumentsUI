@@ -26,31 +26,26 @@
 
 public import UIKit
 
-@IBDesignable
 @MainActor
 open class GradientView: UIView {
-   @IBInspectable
    open var fromColor: UIColor? {
       didSet {
          updateGradient()
       }
    }
 
-   @IBInspectable
    open var toColor: UIColor? {
       didSet {
          updateGradient()
       }
    }
 
-   @IBInspectable
    open var startPoint: CGPoint = CGPoint(x: 0.5, y: 0.0) {
       didSet {
          updateGradient()
       }
    }
 
-   @IBInspectable
    open var endPoint: CGPoint = CGPoint(x: 0.5, y: 1.0) {
       didSet {
          updateGradient()
