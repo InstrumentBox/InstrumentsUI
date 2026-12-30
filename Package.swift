@@ -50,14 +50,8 @@ let package = Package(
       .target(
          name: "InstrumentsUI",
          dependencies: [
-            "InstrumentsUIMacros",
-            "InstrumentsUIObjC"
+            "InstrumentsUIMacros"
          ],
-         swiftSettings: commonSwiftSettings
-      ),
-      .target(
-         name: "InstrumentsUIObjC",
-         packageAccess: true,
          swiftSettings: commonSwiftSettings
       ),
       .macro(
