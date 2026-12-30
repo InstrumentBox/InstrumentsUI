@@ -55,30 +55,30 @@ public struct ReusableMacro: MemberMacro, ExtensionMacro {
       let members = view.memberBlock.members
       let methods = members.compactMap { $0.decl.as(FunctionDeclSyntax.self) }.filter { !$0.modifiers.isTypeMember }
       var result = try initializers(for: view, methods: methods)
-      var bindings: [ViewBinding] = []
+      var properties: [ContentProperty] = []
       var names: Set<String> = []
       for member in members {
          guard let field = member.decl.as(VariableDeclSyntax.self),
-            field.attributes.attribute("Bind") != nil
+            field.attributes.attribute("Content") != nil
          else { continue }
          do {
-            let binding = try ViewBinding(field)
-            guard names.insert(binding.name).inserted else {
-               throw MacroExpansionErrorMessage("Duplicate @Bind content property '\(binding.name)'")
+            let property = try ContentProperty(field)
+            guard names.insert(property.name).inserted else {
+               throw MacroExpansionErrorMessage("Duplicate @Content property '\(property.name)'")
             }
-            bindings.append(binding)
+            properties.append(property)
          } catch {
             context.addDiagnostics(from: error, node: field)
             return result
          }
       }
-      guard !bindings.isEmpty else { return result }
+      guard !properties.isEmpty else { return result }
 
       let access = view.modifiers.publicAccess
       let content = members.first { $0.decl.asProtocol(NamedDeclSyntax.self)?.name.text == "Content" }
       if content == nil {
          let protocolDecl = try ProtocolDeclSyntax("@MainActor \(raw: access)protocol Content") {
-            for binding in bindings { binding.requirement }
+            for property in properties { property.requirement }
          }
          result.append(DeclSyntax(protocolDecl))
       }
@@ -86,7 +86,7 @@ public struct ReusableMacro: MemberMacro, ExtensionMacro {
          let isProtocol = content?.decl.is(ProtocolDeclSyntax.self) ?? true
          let contentType = isProtocol ? "any Content" : "Content"
          let configure = try FunctionDeclSyntax("\(raw: access)func configure(with content: \(raw: contentType))") {
-            for binding in bindings { binding.update }
+            for property in properties { property.update }
          }
          result.append(DeclSyntax(configure))
       }

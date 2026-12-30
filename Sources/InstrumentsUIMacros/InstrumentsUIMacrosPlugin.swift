@@ -29,7 +29,7 @@ import SwiftSyntaxMacros
 struct InstrumentsMacrosPlugin: CompilerPlugin {
    let providingMacros: [any Macro.Type] = [
       ReusableMacro.self,
-      BindMacro.self,
+      ContentMacro.self,
       ViewMacro.self,
       ControllerMacro.self,
       ChildMacro.self,

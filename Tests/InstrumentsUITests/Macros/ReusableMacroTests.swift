@@ -30,7 +30,7 @@ import Testing
 
 @Suite("Reusable view macro expansion")
 struct ReusableMacroTests {
-   @Test("Without bindings or setup an open reusable view only gains its identifier")
+   @Test("An open view without @Content or setup only gains its reuse identifier")
    func identifierOnly() {
       assertMacroExpansion(
          """
@@ -51,7 +51,7 @@ struct ReusableMacroTests {
       )
    }
 
-   @Test("A table header without bindings still runs setup from its designated initializer")
+   @Test("A table header without @Content still runs setup from its designated initializer")
    func tableHeader() {
       assertMacroExpansion(
          """
@@ -86,14 +86,14 @@ struct ReusableMacroTests {
       )
    }
 
-   @Test("A public cell exposes its content, configuration and reuse identifier")
+   @Test("A public cell exposes the protocol and configuration derived from @Content")
    func automaticConfiguration() {
       assertMacroExpansion(
          """
          @Reusable
          public final class SongCell: UITableViewCell {
-            @Bind private let _titleLabel = UILabel()
-            @Bind private let _coverImageView: UIImageView = .init()
+            @Content private let _titleLabel = UILabel()
+            @Content private let _coverImageView: UIImageView = .init()
             private let badge = UILabel()
             private func setup() {}
          }
@@ -136,19 +136,19 @@ struct ReusableMacroTests {
             }
          }
          """,
-         macros: ["Reusable": ReusableMacro.self, "Bind": BindMacro.self],
+         macros: ["Reusable": ReusableMacro.self, "Content": ContentMacro.self],
          indentationWidth: .spaces(3)
       )
    }
 
-   @Test("A manual configure method receives the generated content")
+   @Test("A manual configure method uses the protocol derived from @Content")
    func manualConfiguration() {
       assertMacroExpansion(
          """
          @Reusable
          final class StatusCell: UICollectionViewCell {
-            @Bind let _loadingIndicator = UIActivityIndicatorView()
-            @Bind let _progressView = UIProgressView()
+            @Content let _loadingIndicator = UIActivityIndicatorView()
+            @Content let _progressView = UIProgressView()
             func configure(with model: any Content) {
                _progressView.progress = model.loading ? model.progress : 0
             }
@@ -178,19 +178,19 @@ struct ReusableMacroTests {
             }
          }
          """,
-         macros: ["Reusable": ReusableMacro.self, "Bind": BindMacro.self],
+         macros: ["Reusable": ReusableMacro.self, "Content": ContentMacro.self],
          indentationWidth: .spaces(3)
       )
    }
 
-   @Test("Content names must be unique after removing view suffixes")
+   @Test("@Content names must be unique after removing view suffixes")
    func duplicateName() {
       assertMacroExpansion(
          """
          @Reusable
          class PhotoCell: UITableViewCell {
-            @Bind let _coverLabel = UILabel()
-            @Bind let coverImageView = UIImageView()
+            @Content let _coverLabel = UILabel()
+            @Content let coverImageView = UIImageView()
          }
          """,
          expandedSource: """
@@ -206,19 +206,19 @@ struct ReusableMacroTests {
          }
          """,
          diagnostics: [
-            DiagnosticSpec(message: "Duplicate @Bind content property 'cover'", line: 4, column: 4)
+            DiagnosticSpec(message: "Duplicate @Content property 'cover'", line: 4, column: 4)
          ],
-         macros: ["Reusable": ReusableMacro.self, "Bind": BindMacro.self],
+         macros: ["Reusable": ReusableMacro.self, "Content": ContentMacro.self],
          indentationWidth: .spaces(3)
       )
    }
 
-   @Test("Bindings require an enclosing cell")
-   func misplacedBinding() {
+   @Test("@Content requires an enclosing @Reusable class")
+   func misplacedContent() {
       assertMacroExpansion(
          """
          class HeaderView: UIView {
-            @Bind let titleLabel = UILabel()
+            @Content let titleLabel = UILabel()
          }
          """,
          expandedSource: """
@@ -228,11 +228,11 @@ struct ReusableMacroTests {
          """,
          diagnostics: [
             DiagnosticSpec(
-               message: "Declare @Bind on a stored property directly in a @Reusable class",
+               message: "Declare @Content on a stored property directly in a @Reusable class",
                line: 2, column: 4
             )
          ],
-         macros: ["Bind": BindMacro.self],
+         macros: ["Content": ContentMacro.self],
          indentationWidth: .spaces(3)
       )
    }

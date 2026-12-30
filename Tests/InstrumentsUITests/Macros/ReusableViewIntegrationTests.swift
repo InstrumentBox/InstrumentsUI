@@ -30,10 +30,10 @@ import UIKit
 
 @Reusable
 final class DownloadCell: UITableViewCell {
-   @Bind let _titleLabel = UILabel()
-   @Bind let _coverImageView = UIImageView()
-   @Bind let _loadingIndicator = UIActivityIndicatorView(style: .medium)
-   @Bind let _progressView = UIProgressView()
+   @Content let _titleLabel = UILabel()
+   @Content let _coverImageView = UIImageView()
+   @Content let _loadingIndicator = UIActivityIndicatorView(style: .medium)
+   @Content let _progressView = UIProgressView()
    let _badgeLabel = UILabel()
 
    private func setup() {
@@ -48,7 +48,7 @@ final class DownloadCell: UITableViewCell {
 
 @Reusable
 final class CaptionCell: UICollectionViewCell {
-   @Bind let _titleLabel = UILabel()
+   @Content let _titleLabel = UILabel()
 
    private func setup() {
       contentView.addSubview(_titleLabel)
@@ -57,6 +57,15 @@ final class CaptionCell: UICollectionViewCell {
    func configure(with content: any Content) {
       _titleLabel.text = content.title?.uppercased()
    }
+}
+
+@Reusable
+final class TitleCell: UICollectionViewCell {
+   struct Content {
+      let title: String
+   }
+
+   @Content let _titleLabel = UILabel()
 }
 
 @Reusable
@@ -72,7 +81,7 @@ final class CountCell: UITableViewCell {
 
 @Reusable
 final class TableHeader: UITableViewHeaderFooterView {
-   @Bind let _titleLabel = UILabel()
+   @Content let _titleLabel = UILabel()
 
    private func setup() {
       contentView.addSubview(_titleLabel)
@@ -81,7 +90,7 @@ final class TableHeader: UITableViewHeaderFooterView {
 
 @Reusable
 final class CollectionHeader: UICollectionReusableView {
-   @Bind let _titleLabel = UILabel()
+   @Content let _titleLabel = UILabel()
 
    private func setup() {
       addSubview(_titleLabel)
@@ -130,7 +139,7 @@ private struct Download: DownloadCell.Content, CaptionCell.Content {
 @MainActor
 @Suite("Reusable view macros")
 struct ReusableViewIntegrationTests {
-   @Test("A dequeued table cell updates and clears only its bound controls")
+   @Test("A dequeued table cell updates and clears only controls marked with @Content")
    func tableCell() throws {
       let table = UITableView()
       table.registerReusableCell(DownloadCell.self)
@@ -153,7 +162,7 @@ struct ReusableViewIntegrationTests {
       #expect(cell._badgeLabel.text == "Download")
    }
 
-   @Test("A collection cell can customize how it displays generated content")
+   @Test("A collection cell can customize how it displays @Content values")
    func collectionCell() {
       let frame = CGRect(x: 0, y: 0, width: 100, height: 50)
       let cell = CaptionCell(frame: frame)
@@ -164,14 +173,21 @@ struct ReusableViewIntegrationTests {
       #expect(cell._titleLabel.text == "ALBUM")
    }
 
-   @Test("A cell without bindings keeps its own content type and configuration")
+   @Test("@Content generates configure for a cell with a nested Content struct")
+   func nestedContent() {
+      let cell = TitleCell(frame: .zero)
+      cell.configure(with: TitleCell.Content(title: "Album"))
+      #expect(cell._titleLabel.text == "Album")
+   }
+
+   @Test("A cell without @Content keeps its own content type and configuration")
    func customContent() {
       let cell = CountCell(style: .default, reuseIdentifier: CountCell.reuseIdentifier)
       cell.configure(with: CountCell.Content(count: 42))
       #expect(cell.accessibilityValue == "42")
    }
 
-   @Test("A dequeued table header binds its title inside the content view")
+   @Test("A dequeued table header displays its @Content title inside the content view")
    func tableHeader() {
       let table = UITableView()
       table.registerReusableHeaderFooter(TableHeader.self)
@@ -182,7 +198,7 @@ struct ReusableViewIntegrationTests {
       #expect(header._titleLabel.text == "Albums")
    }
 
-   @Test("A collection view requests a reusable section header during layout")
+   @Test("A collection view requests a section header with @Content during layout")
    func collectionHeader() throws {
       let layout = UICollectionViewFlowLayout()
       layout.headerReferenceSize = CGSize(width: 320, height: 40)

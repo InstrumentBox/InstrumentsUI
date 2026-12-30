@@ -26,15 +26,15 @@
 
 /// Adds ``ReusableView`` conformance to cells, table headers and footers, and collection supplementary views.
 /// A generated initializer calls `setup()` after superclass initialization, if declared.
-/// Bound properties define a nested `Content` protocol and a `configure(with:)` method.
+/// Properties marked with `@Content` define a nested `Content` protocol and a `configure(with:)` method.
 /// Declare `configure` in the class body to customize how the view displays its content.
 @attached(member, names: named(Content), named(configure), named(init))
 @attached(extension, conformances: ReusableView, names: named(reuseIdentifier))
 public macro Reusable() = #externalMacro(module: "InstrumentsUIMacros", type: "ReusableMacro")
 
-/// Binds one stored label, image view, activity indicator or progress view to reusable content.
-/// For example, `@Bind private let _titleLabel = UILabel()` adds `var title: String? { get }`.
+/// Marks a label, image view, activity indicator or progress view as part of the reusable view's content.
+/// For example, `@Content private let _titleLabel = UILabel()` adds `var title: String? { get }`.
 @attached(peer)
-public macro Bind() = #externalMacro(module: "InstrumentsUIMacros", type: "BindMacro")
+public macro Content() = #externalMacro(module: "InstrumentsUIMacros", type: "ContentMacro")
 
 #endif

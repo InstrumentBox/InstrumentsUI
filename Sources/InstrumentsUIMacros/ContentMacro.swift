@@ -1,5 +1,5 @@
 //
-//  BindMacro.swift
+//  ContentMacro.swift
 //
 //  Copyright © 2026 Aleksei Zaikin.
 //
@@ -25,7 +25,7 @@
 public import SwiftSyntax
 public import SwiftSyntaxMacros
 
-public struct BindMacro: PeerMacro {
+public struct ContentMacro: PeerMacro {
    public static func expansion(
       of node: AttributeSyntax,
       providingPeersOf declaration: some DeclSyntaxProtocol,
@@ -34,13 +34,13 @@ public struct BindMacro: PeerMacro {
       guard let view = context.lexicalContext.first?.as(ClassDeclSyntax.self),
          view.attributes.attribute("Reusable") != nil, declaration.is(VariableDeclSyntax.self)
       else {
-         throw MacroExpansionErrorMessage("Declare @Bind on a stored property directly in a @Reusable class")
+         throw MacroExpansionErrorMessage("Declare @Content on a stored property directly in a @Reusable class")
       }
       return []
    }
 }
 
-struct ViewBinding {
+struct ContentProperty {
    let name: String
    let requirement: DeclSyntax
    let update: CodeBlockItemSyntax
@@ -50,7 +50,7 @@ struct ViewBinding {
          let binding = field.bindings.first, binding.accessorBlock == nil,
          let identifier = binding.pattern.as(IdentifierPatternSyntax.self)?.identifier.trimmed
       else {
-         throw MacroExpansionErrorMessage("Use @Bind on a single stored instance property")
+         throw MacroExpansionErrorMessage("Use @Content on a single stored instance property")
       }
       let control = try Control(binding)
       var name = identifier.text
@@ -93,7 +93,7 @@ struct ViewBinding {
          let type = binding.typeAnnotation?.type.trimmedDescription ?? constructor?.trimmedDescription
          guard let name = type?.split(separator: ".").last, let control = Control(rawValue: String(name)) else {
             throw MacroExpansionErrorMessage(
-               "Use @Bind with an explicit type or constructor for UILabel, UIImageView, UIActivityIndicatorView or UIProgressView")
+               "Use @Content with an explicit type or constructor for UILabel, UIImageView, UIActivityIndicatorView or UIProgressView")
          }
          self = control
       }

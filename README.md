@@ -69,8 +69,8 @@ import UIKit
 
 @Reusable
 final class TrackCell: UITableViewCell {
-   @Bind private let _titleLabel = UILabel()
-   @Bind private let _subtitleLabel = UILabel()
+   @Content private let _titleLabel = UILabel()
+   @Content private let _subtitleLabel = UILabel()
 
    private func setup() {
       let stack = UIStackView(arrangedSubviews: [_titleLabel, _subtitleLabel])
@@ -99,9 +99,9 @@ Declare a parameterless `setup()` to run it once after superclass initialization
 
 For a custom base class, write your own initializer and call `setup()` there. An explicit initializer takes precedence over generation.
 
-Only `@Bind` properties contribute to the generated `@MainActor` protocol `Content`. The macro reads the UIKit type from a type annotation or a direct constructor call. Register and dequeue the cell as usual, then call `cell.configure(with: row)`.
+Mark each subview that displays a value from the model with `@Content`. For each marked property, `@Reusable` adds a requirement to the nested `@MainActor` protocol `Content`. The macro reads the UIKit type from a type annotation or a direct constructor call. Register and dequeue the cell as usual, then call `cell.configure(with: row)`.
 
-| Bound property | Content requirement | Update |
+| Marked property | Content requirement | Update |
 | --- | --- | --- |
 | `_titleLabel` of type `UILabel` | `title: String?` | Sets `text` |
 | `_coverImageView` of type `UIImageView` | `cover: UIImage?` | Sets `image` |
@@ -118,7 +118,7 @@ func configure(with content: any Content) {
 }
 ```
 
-Without `@Bind`, the view keeps its reuse and initialization behavior. You can supply your own `Content` and `configure`, including a protocol with methods for requesting artwork at a specific size.
+Without `@Content`, the view keeps its reuse and initialization behavior. You can supply your own `Content` and `configure`, including a protocol with methods for requesting artwork at a specific size.
 
 ## Switch the root content
 
