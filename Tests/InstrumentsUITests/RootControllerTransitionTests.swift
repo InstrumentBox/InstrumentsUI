@@ -126,6 +126,47 @@ struct RootControllerTransitionTests {
       #expect(next.view.frame == root.view.bounds)
    }
 
+   @Test("Both children keep their size during a custom slide", arguments: [true, false])
+   func slideLayout(completed: Bool) throws {
+      func addLabel(to view: UIView) -> UILabel {
+         let label = UILabel()
+         label.text = "Sign In"
+         view.addSubview(label)
+         prepareForConstraints(label)
+         activateConstraints {
+            label.centerAnchor.constraints(equalTo: view.centerAnchor)
+         }
+         return label
+      }
+
+      let fromLabel = addLabel(to: first.view)
+      root.view.layoutIfNeeded()
+      let originalFrame = fromLabel.frame
+      let next = UIViewController()
+      next.view.translatesAutoresizingMaskIntoConstraints = false
+      let toLabel = addLabel(to: next.view)
+
+      root.setContentViewController(next, animated: true)
+      let context = try #require(spy.context)
+      let container = context.containerView
+      let offset = CGAffineTransform(translationX: container.bounds.width / 2, y: 0)
+      first.view.transform = offset.inverted()
+      next.view.transform = offset
+      container.layoutIfNeeded()
+
+      #expect(first.view.bounds.size == container.bounds.size)
+      #expect(next.view.bounds.size == container.bounds.size)
+      #expect(first.view.frame.maxX == next.view.frame.minX)
+      #expect(fromLabel.frame == originalFrame)
+      #expect(toLabel.frame == originalFrame)
+
+      next.view.transform = .identity
+      context.completeTransition(completed)
+      #expect(!first.view.translatesAutoresizingMaskIntoConstraints)
+      #expect(!next.view.translatesAutoresizingMaskIntoConstraints)
+      #expect(root.children == [completed ? next : first])
+   }
+
    @Test("Cancelling a replacement restores the previous child and removes the destination")
    func cancellation() throws {
       let next = UIViewController()

@@ -51,8 +51,11 @@ final class RootTransitionContext: NSObject, UIViewControllerContextTransitionin
       _from = previous
       _to = current
       _initialFrame = previous?.viewIfLoaded?.frame ?? .zero
+      // The animator owns both frames while the container's edge constraints are inactive.
       let source = previous?.viewIfLoaded.map(_ViewState.init)
+      source?.view.translatesAutoresizingMaskIntoConstraints = true
       let destination = current?.view.map(_ViewState.init)
+      destination?.view.translatesAutoresizingMaskIntoConstraints = true
       destination?.view.frame = containerView.bounds
       _completion = { completed in
          source?.restore()
@@ -104,6 +107,7 @@ final class RootTransitionContext: NSObject, UIViewControllerContextTransitionin
    @MainActor
    private struct _ViewState {
       let view: UIView
+      let translatesAutoresizingMaskIntoConstraints: Bool
       let bounds: CGRect
       let center: CGPoint
       let alpha: CGFloat
@@ -112,6 +116,7 @@ final class RootTransitionContext: NSObject, UIViewControllerContextTransitionin
 
       init(_ view: UIView) {
          self.view = view
+         translatesAutoresizingMaskIntoConstraints = view.translatesAutoresizingMaskIntoConstraints
          bounds = view.bounds
          center = view.center
          alpha = view.alpha
@@ -120,6 +125,7 @@ final class RootTransitionContext: NSObject, UIViewControllerContextTransitionin
       }
 
       func restore() {
+         view.translatesAutoresizingMaskIntoConstraints = translatesAutoresizingMaskIntoConstraints
          view.bounds = bounds
          view.center = center
          view.alpha = alpha
