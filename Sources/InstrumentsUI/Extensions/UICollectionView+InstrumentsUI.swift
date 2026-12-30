@@ -29,8 +29,8 @@ public import UIKit
 @MainActor
 extension UICollectionView {
    public func indexPathForItem(with subview: UIView) -> IndexPath? {
-      let point = convert(subview.bounds.origin, from: subview)
-      return indexPathForItem(at: point)
+      guard let cell: UICollectionViewCell = enclosingCell(for: subview) else { return nil }
+      return indexPath(for: cell)
    }
 }
 

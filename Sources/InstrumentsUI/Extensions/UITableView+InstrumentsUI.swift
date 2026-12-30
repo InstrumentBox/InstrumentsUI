@@ -29,8 +29,8 @@ public import UIKit
 @MainActor
 extension UITableView {
    public func indexPathForRow(with subview: UIView) -> IndexPath? {
-      let point = convert(subview.bounds.origin, from: subview)
-      return indexPathForRow(at: point)
+      guard let cell: UITableViewCell = enclosingCell(for: subview) else { return nil }
+      return indexPath(for: cell)
    }
 }
 
