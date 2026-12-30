@@ -31,7 +31,7 @@ public typealias IUColor = NSColor
 #endif
 
 extension IUColor {
-   public convenience init(red: UInt8, green: UInt8, blue: UInt8, alpha: CGFloat = 1.0) {
+   public convenience init(red8 red: UInt8, green8 green: UInt8, blue8 blue: UInt8, alpha: CGFloat = 1.0) {
       self.init(
          red: CGFloat(red) / 255.0,
          green: CGFloat(green) / 255.0,
@@ -49,32 +49,25 @@ extension IUColor {
    }
 
    public convenience init(rgba: Int64) {
-      let red = CGFloat((rgba & 0xFF000000) >> 32) / 255.0
-      let green = CGFloat((rgba & 0x00FF0000) >> 16) / 255.0
-      let blue = CGFloat((rgba & 0x0000FF00) >> 8) / 255.0
-      let alpha = CGFloat(rgba & 0x000000FF) / 255.0
-
-      self.init(red: red, green: green, blue: blue, alpha: alpha)
+      self.init(rgb: Int((rgba >> 8) & 0xFFFFFF), alpha: CGFloat(rgba & 0xFF) / 255.0)
    }
 
+   /// Accepts RRGGBB with an optional leading #. Invalid input gives black with the requested alpha.
    public convenience init(rgb: String, alpha: CGFloat = 1.0) {
-      let hashCharSet = CharacterSet(charactersIn: "#")
-      guard let rgb = Int(rgb.trimmingCharacters(in: hashCharSet)) else {
-         self.init(red: 0.0, green: 0.0, blue: 0.0, alpha: alpha)
-         return
-      }
-
-      self.init(rgb: rgb, alpha: alpha)
+      let value = Self.hexValue(rgb, digits: 6) ?? 0
+      self.init(rgb: Int(value), alpha: alpha)
    }
 
+   /// Accepts RRGGBBAA with an optional leading #. Invalid input gives opaque black.
    public convenience init(rgba: String) {
-      let hashCharSet = CharacterSet(charactersIn: "#")
-      guard let rgba = Int64(rgba.trimmingCharacters(in: hashCharSet)) else {
-         self.init(red: 0.0, green: 0.0, blue: 0.0, alpha: 1.0)
-         return
-      }
+      let value = Self.hexValue(rgba, digits: 8) ?? 0x000000FF
+      self.init(rgba: Int64(value))
+   }
 
-      self.init(rgba: rgba)
+   private static func hexValue(_ text: String, digits: Int) -> UInt32? {
+      let hex = text.dropFirst(text.hasPrefix("#") ? 1 : 0)
+      guard hex.utf8.count == digits, hex.allSatisfy(\.isHexDigit) else { return nil }
+      return UInt32(hex, radix: 16)
    }
 
    public convenience init(h: Int, s: Int, b: Int, alpha: CGFloat = 1.0) {

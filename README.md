@@ -233,6 +233,12 @@ The delegate receives `.insert` when the source is `nil`, `.replace` when both c
 
 Use `RootController.Delegate` for `willShow` and `didShow` notifications. On cancellation, `didShow` reports the restored child. Completion runs after `didShow` and reports whether the requested content was selected. During a transition only the last pending request is kept. Superseded requests complete with `false`.
 
+## Colors
+
+`IUColor` is `UIColor` on UIKit platforms and `NSColor` on macOS. Use `IUColor(red8: 255, green8: 128, blue8: 0)` for byte components. The system initializer with `red:`, `green:` and `blue:` takes normalized components.
+
+`IUColor(rgb: "#FF8000")` accepts six hexadecimal digits. `IUColor(rgba: "#FF800080")` accepts eight, with alpha last. The leading `#` is optional.
+
 ## Tests
 
 Run `swift test` for macro expansions and diagnostics. Run the `InstrumentsUI` scheme on an iOS simulator for UIKit integration tests.
