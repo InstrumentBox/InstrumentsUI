@@ -29,10 +29,6 @@ public import UIKit
 @resultBuilder
 @MainActor
 public struct ConstraintsBuilder {
-   public static func buildBlock(_ components: NSLayoutConstraint...) -> [NSLayoutConstraint] {
-      components
-   }
-
    public static func buildBlock(_ components: [NSLayoutConstraint]...) -> [NSLayoutConstraint] {
       components.flatMap { $0 }
    }
