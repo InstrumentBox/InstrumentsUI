@@ -25,131 +25,215 @@
 #if canImport(InstrumentsUIMacros)
 
 import InstrumentsUIMacros
-import SwiftSyntaxMacros
 import SwiftSyntaxMacrosTestSupport
 import Testing
 
-@MainActor
-let testMacros: [String: any Macro.Type] = [
-   "ReusableClass": ReusableMacro.self,
-   "ReusableNib": ReusableMacro.self
-]
-
-@MainActor
-@Suite("Reusable macro")
+@Suite("Reusable view macro expansion")
 struct ReusableMacroTests {
-   @Test("Is expanded successfully for reusing class")
-   func reuseClass() async throws {
+   @Test("Without bindings or setup an open reusable view only gains its identifier")
+   func identifierOnly() {
       assertMacroExpansion(
          """
-         @ReusableClass
-         class SomeView: UIView { }
+         @Reusable
+         open class HeaderView: UICollectionReusableView {}
          """,
          expandedSource: """
-         class SomeView: UIView { }
+         open class HeaderView: UICollectionReusableView {}
 
-         extension SomeView: ReusableView {
-            static var reuseIdentifier: String {
-               "\\(SomeView.self)"
-            }
-         }
-         """,
-         macros: testMacros,
-         indentationWidth: .spaces(3)
-      )
-   }
-
-   @Test("Is expanded successfully for reusing nib")
-   func reuseNib() async throws {
-      assertMacroExpansion(
-         """
-         @ReusableNib
-         final class SomeView: UIView { }
-         """,
-         expandedSource: """
-         final class SomeView: UIView { }
-
-         extension SomeView: NibReusableView {
-            static var reuseIdentifier: String {
-               "\\(SomeView.self)"
-            }
-            static var nibName: String {
-               "\\(SomeView.self)"
-            }
-            static var nibBundle: Bundle {
-               Bundle(for: SomeView.self)
-            }
-         }
-         """,
-         macros: testMacros,
-         indentationWidth: .spaces(3)
-      )
-   }
-
-   @Test("Is expanded for public type")
-   func publicType() async throws {
-      assertMacroExpansion(
-         """
-         @ReusableClass
-         public final class SomeView: UIView { }
-         """,
-         expandedSource: """
-         public final class SomeView: UIView { }
-
-         extension SomeView: ReusableView {
+         extension HeaderView: ReusableView {
             public static var reuseIdentifier: String {
-               "\\(SomeView.self)"
+               "\\(HeaderView.self)"
             }
          }
          """,
-         macros: testMacros,
+         macros: ["Reusable": ReusableMacro.self],
          indentationWidth: .spaces(3)
       )
    }
 
-   @Test("Is expanded for open type")
-   func openType() async throws {
+   @Test("A table header without bindings still runs setup from its designated initializer")
+   func tableHeader() {
       assertMacroExpansion(
          """
-         @ReusableNib
-         open class SomeView: UIView { }
+         @Reusable
+         final class Header: UITableViewHeaderFooterView {
+            private func setup() {}
+         }
          """,
          expandedSource: """
-         open class SomeView: UIView { }
+         final class Header: UITableViewHeaderFooterView {
+            private func setup() {}
 
-         extension SomeView: NibReusableView {
+            override init(reuseIdentifier: String?) {
+               super.init(reuseIdentifier: reuseIdentifier)
+               self.setup()
+            }
+
+            @available(*, unavailable, message: "Use Header.init(reuseIdentifier:) instead.")
+            required init?(coder: NSCoder) {
+               nil
+            }
+         }
+
+         extension Header: ReusableView {
+            static var reuseIdentifier: String {
+               "\\(Header.self)"
+            }
+         }
+         """,
+         macros: ["Reusable": ReusableMacro.self],
+         indentationWidth: .spaces(3)
+      )
+   }
+
+   @Test("A public cell exposes its content, configuration and reuse identifier")
+   func automaticConfiguration() {
+      assertMacroExpansion(
+         """
+         @Reusable
+         public final class SongCell: UITableViewCell {
+            @Bind private let _titleLabel = UILabel()
+            @Bind private let _coverImageView: UIImageView = .init()
+            private let badge = UILabel()
+            private func setup() {}
+         }
+         """,
+         expandedSource: """
+         public final class SongCell: UITableViewCell {
+            private let _titleLabel = UILabel()
+            private let _coverImageView: UIImageView = .init()
+            private let badge = UILabel()
+            private func setup() {}
+
+            public override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
+               super.init(style: style, reuseIdentifier: reuseIdentifier)
+               self.setup()
+            }
+
+            @available(*, unavailable, message: "Use SongCell.init(style:reuseIdentifier:) instead.")
+            public required init?(coder: NSCoder) {
+               nil
+            }
+
+            @MainActor public protocol Content {
+               var title: String? {
+                  get
+               }
+               var cover: UIImage? {
+                  get
+               }
+            }
+
+            public func configure(with content: any Content) {
+               self._titleLabel.text = content.title
+               self._coverImageView.image = content.cover
+            }
+         }
+
+         extension SongCell: ReusableView {
             public static var reuseIdentifier: String {
-               "\\(SomeView.self)"
-            }
-            public static var nibName: String {
-               "\\(SomeView.self)"
-            }
-            public static var nibBundle: Bundle {
-               Bundle(for: SomeView.self)
+               "\\(SongCell.self)"
             }
          }
          """,
-         macros: testMacros,
+         macros: ["Reusable": ReusableMacro.self, "Bind": BindMacro.self],
          indentationWidth: .spaces(3)
       )
    }
 
-   @Test("Returns error if two macros applied at the same time")
-   func both() async throws {
+   @Test("A manual configure method receives the generated content")
+   func manualConfiguration() {
       assertMacroExpansion(
          """
-         @ReusableNib
-         @ReusableClass
-         final class SomeView: UIView { }
+         @Reusable
+         final class StatusCell: UICollectionViewCell {
+            @Bind let _loadingIndicator = UIActivityIndicatorView()
+            @Bind let _progressView = UIProgressView()
+            func configure(with model: any Content) {
+               _progressView.progress = model.loading ? model.progress : 0
+            }
+         }
          """,
          expandedSource: """
-         final class SomeView: UIView { }
+         final class StatusCell: UICollectionViewCell {
+            let _loadingIndicator = UIActivityIndicatorView()
+            let _progressView = UIProgressView()
+            func configure(with model: any Content) {
+               _progressView.progress = model.loading ? model.progress : 0
+            }
+
+            @MainActor protocol Content {
+               var loading: Bool {
+                  get
+               }
+               var progress: Float {
+                  get
+               }
+            }
+         }
+
+         extension StatusCell: ReusableView {
+            static var reuseIdentifier: String {
+               "\\(StatusCell.self)"
+            }
+         }
+         """,
+         macros: ["Reusable": ReusableMacro.self, "Bind": BindMacro.self],
+         indentationWidth: .spaces(3)
+      )
+   }
+
+   @Test("Content names must be unique after removing view suffixes")
+   func duplicateName() {
+      assertMacroExpansion(
+         """
+         @Reusable
+         class PhotoCell: UITableViewCell {
+            @Bind let _coverLabel = UILabel()
+            @Bind let coverImageView = UIImageView()
+         }
+         """,
+         expandedSource: """
+         class PhotoCell: UITableViewCell {
+            let _coverLabel = UILabel()
+            let coverImageView = UIImageView()
+         }
+
+         extension PhotoCell: ReusableView {
+            static var reuseIdentifier: String {
+               "\\(PhotoCell.self)"
+            }
+         }
          """,
          diagnostics: [
-            DiagnosticSpec(message: "@ReusableNib can't be applied at the same time with @ReusableClass", line: 1, column: 1),
-            DiagnosticSpec(message: "@ReusableClass can't be applied at the same time with @ReusableNib", line: 2, column: 1)
+            DiagnosticSpec(message: "Duplicate @Bind content property 'cover'", line: 4, column: 4)
          ],
-         macros: testMacros
+         macros: ["Reusable": ReusableMacro.self, "Bind": BindMacro.self],
+         indentationWidth: .spaces(3)
+      )
+   }
+
+   @Test("Bindings require an enclosing cell")
+   func misplacedBinding() {
+      assertMacroExpansion(
+         """
+         class HeaderView: UIView {
+            @Bind let titleLabel = UILabel()
+         }
+         """,
+         expandedSource: """
+         class HeaderView: UIView {
+            let titleLabel = UILabel()
+         }
+         """,
+         diagnostics: [
+            DiagnosticSpec(
+               message: "Declare @Bind on a stored property directly in a @Reusable class",
+               line: 2, column: 4
+            )
+         ],
+         macros: ["Bind": BindMacro.self],
+         indentationWidth: .spaces(3)
       )
    }
 }

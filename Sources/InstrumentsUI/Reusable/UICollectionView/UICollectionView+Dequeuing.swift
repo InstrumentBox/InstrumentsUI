@@ -43,29 +43,7 @@ extension UICollectionView {
       _ reusableCell: Cell.Type,
       for indexPath: IndexPath
    ) -> Cell {
-      _dequeueReusableCell(with: reusableCell.reuseIdentifier, for: indexPath)
-   }
-
-   /// Dequeues a reusable cell object located by its identifier.
-   ///
-   /// - Parameters:
-   ///   - reusableCell: A cell class to be reused. It must conform to ``NibReusableView`` protocol.
-   ///   - indexPath: The index path specifying the location of the cell. The data source receives
-   ///                this information when it is asked for the cell and should just pass it along.
-   ///                This method uses the index path to perform additional configuration based on
-   ///                the cell’s position in the collection view.
-   /// - Returns: A valid `UICollectionReusableView` object.
-   public func dequeueReusableCell<Cell: UICollectionViewCell & NibReusableView>(
-      _ reusableCell: Cell.Type,
-      for indexPath: IndexPath
-   ) -> Cell {
-      _dequeueReusableCell(with: reusableCell.reuseIdentifier, for: indexPath)
-   }
-
-   private func _dequeueReusableCell<Cell: UICollectionViewCell>(
-      with reuseIdentifier: String,
-      for indexPath: IndexPath
-   ) -> Cell {
+      let reuseIdentifier = reusableCell.reuseIdentifier
       let anyCell = dequeueReusableCell(withReuseIdentifier: reuseIdentifier, for: indexPath)
       guard let cell = anyCell as? Cell else {
          let expected = "expected \(Cell.self)"
@@ -99,45 +77,7 @@ extension UICollectionView {
       ofKind kind: String,
       for indexPath: IndexPath
    ) -> SupplementaryView {
-      _dequeueReusableSupplementaryView(
-         with: reusableSupplementaryView.reuseIdentifier,
-         ofKind: kind,
-         for: indexPath
-      )
-   }
-
-   /// Dequeues a reusable supplementary view located by its identifier and kind.
-   ///
-   /// - Parameters:
-   ///   - reusableSupplementaryView: A view class to be reused. It must conform to
-   ///                                ``NibReusableView`` protocol.
-   ///   - kind: The kind of supplementary view to retrieve. This value is defined by the layout
-   ///           object.
-   ///   - indexPath: The index path specifying the location of the supplementary view in the
-   ///                collection view. The data source receives this information when it’s asked
-   ///                for the view and should just pass it along. This method uses the information
-   ///                to perform additional configuration based on the view’s position in the
-   ///                collection view.
-   /// - Returns: A valid `UICollectionReusableView` object.
-   public func dequeueReusableSupplementaryView<
-      SupplementaryView: UICollectionReusableView & NibReusableView
-   >(
-      _ reusableSupplementaryView: SupplementaryView.Type,
-      ofKind kind: String,
-      for indexPath: IndexPath
-   ) -> SupplementaryView {
-      _dequeueReusableSupplementaryView(
-         with: reusableSupplementaryView.reuseIdentifier,
-         ofKind: kind,
-         for: indexPath
-      )
-   }
-
-   private func _dequeueReusableSupplementaryView<SupplementaryView: UICollectionReusableView>(
-      with reuseIdentifier: String,
-      ofKind kind: String,
-      for indexPath: IndexPath
-   ) -> SupplementaryView {
+      let reuseIdentifier = reusableSupplementaryView.reuseIdentifier
       let anySupplementaryView = dequeueReusableSupplementaryView(
          ofKind: kind,
          withReuseIdentifier: reuseIdentifier,

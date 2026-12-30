@@ -49,6 +49,67 @@ With `passController: true`, use the controller as a target in `setup(controller
 
 Declare bindings directly in the class body. A macro sees that declaration only, so it cannot collect bindings from extensions.
 
+## Configure reusable views
+
+`@Reusable` adds `ReusableView` conformance and uses the class name as the reuse identifier. Use it on cells, table headers and footers, and collection supplementary views.
+
+```swift
+import InstrumentsUI
+import UIKit
+
+@Reusable
+final class TrackCell: UITableViewCell {
+   @Bind private let _titleLabel = UILabel()
+   @Bind private let _subtitleLabel = UILabel()
+
+   private func setup() {
+      let stack = UIStackView(arrangedSubviews: [_titleLabel, _subtitleLabel])
+      stack.axis = .vertical
+      contentView.addSubview(stack)
+      prepareForConstraints(stack)
+      activateConstraints {
+         stack.edgesAnchor.constraints(equalTo: contentView.layoutMarginsGuide.edgesAnchor)
+      }
+   }
+}
+
+struct TrackRow: TrackCell.Content {
+   let title: String?
+   let subtitle: String?
+}
+```
+
+Declare a parameterless `setup()` to run it once after superclass initialization. The macro chooses the initializer from the direct superclass.
+
+| Superclass | Generated initializer |
+| --- | --- |
+| `UITableViewCell` | `init(style:reuseIdentifier:)` |
+| `UITableViewHeaderFooterView` | `init(reuseIdentifier:)` |
+| `UICollectionViewCell`, `UICollectionViewListCell`, `UICollectionReusableView`, `UIView` | `init(frame:)` |
+
+For a custom base class, write your own initializer and call `setup()` there. An explicit initializer takes precedence over generation.
+
+Only `@Bind` properties contribute to the generated `@MainActor` protocol `Content`. The macro reads the UIKit type from a type annotation or a direct constructor call. Register and dequeue the cell as usual, then call `cell.configure(with: row)`.
+
+| Bound property | Content requirement | Update |
+| --- | --- | --- |
+| `_titleLabel` of type `UILabel` | `title: String?` | Sets `text` |
+| `_coverImageView` of type `UIImageView` | `cover: UIImage?` | Sets `image` |
+| `_loadingIndicator` of type `UIActivityIndicatorView` | `loading: Bool` | Starts or stops animating |
+| `_progressView` of type `UIProgressView` | `progress: Float` | Sets `progress` |
+
+To keep the generated protocol and control the updates yourself, declare an instance method named `configure` directly inside the cell. For example, add this method to `TrackCell`.
+
+```swift
+func configure(with content: any Content) {
+   _titleLabel.text = content.title
+   _subtitleLabel.text = content.subtitle
+   _subtitleLabel.isHidden = content.subtitle == nil
+}
+```
+
+Without `@Bind`, the view keeps its reuse and initialization behavior. You can supply your own `Content` and `configure`, including a protocol with methods for requesting artwork at a specific size.
+
 ## Tests
 
 Run `swift test` for macro expansions and diagnostics. Run the `InstrumentsUI` scheme on an iOS simulator for UIKit integration tests.

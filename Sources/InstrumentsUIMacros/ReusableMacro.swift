@@ -25,20 +25,7 @@
 public import SwiftSyntax
 public import SwiftSyntaxMacros
 
-public enum ReusableMacroError: Error, CustomStringConvertible {
-   case mutualExclusion(appliedName: String, conflictingName: String)
-
-   // MARK: - CustomStringConvertible
-
-   public var description: String {
-      switch self {
-         case let .mutualExclusion(appliedName, conflictingName):
-            return "@\(appliedName) can't be applied at the same time with @\(conflictingName)"
-      }
-   }
-}
-
-public struct ReusableMacro: ExtensionMacro {
+public struct ReusableMacro: MemberMacro, ExtensionMacro {
    public static func expansion(
       of node: AttributeSyntax,
       attachedTo declaration: some DeclGroupSyntax,
@@ -46,86 +33,118 @@ public struct ReusableMacro: ExtensionMacro {
       conformingTo protocols: [TypeSyntax],
       in context: some MacroExpansionContext
    ) throws -> [ExtensionDeclSyntax] {
-      let reusableClassName = "ReusableClass"
-      let reusableNibName = "ReusableNib"
-
-      guard let appliedName = node.attributeName.as(IdentifierTypeSyntax.self)?.name.text else {
-         return []
-      }
-
-      let exclusionName: String? = if appliedName == reusableClassName {
-         reusableNibName
-      } else if appliedName == reusableNibName {
-         reusableClassName
-      } else {
-         nil
-      }
-
-      guard let exclusionName else {
-         return []
-      }
-
-      for attribute in declaration.attributes {
-         guard
-            let attr = attribute.as(AttributeSyntax.self),
-            let name = attr.attributeName.as(IdentifierTypeSyntax.self)?.name.text
-         else {
-            continue
-         }
-
-         if name == exclusionName {
-            throw ReusableMacroError.mutualExclusion(
-               appliedName: appliedName,
-               conflictingName: exclusionName
-            )
+      guard let view = declaration.as(ClassDeclSyntax.self) else { return [] }
+      let access = view.modifiers.publicAccess
+      let conformance = try ExtensionDeclSyntax("extension \(type): ReusableView") {
+         try VariableDeclSyntax("\(raw: access)static var reuseIdentifier: String") {
+            CodeBlockItemSyntax(#""\(\#(type).self)""#)
          }
       }
-
-      var isPublic = false
-      let publicityModifiers: Set<String> = ["open", "public"]
-      for modifier in declaration.modifiers {
-         if publicityModifiers.contains(modifier.name.text) {
-            isPublic = true
-            break
-         }
-      }
-
-      return if appliedName == reusableClassName {
-         try _generateReusableClassConformance(for: type, isPublic: isPublic)
-      } else if appliedName == reusableNibName {
-         try _generateReusableNibConformance(for: type, isPublic: isPublic)
-      } else {
-         []
-      }
+      return [conformance]
    }
 
-   private static func _generateReusableClassConformance(
-      for type: some TypeSyntaxProtocol,
-      isPublic: Bool
-   ) throws -> [ExtensionDeclSyntax] {
-      let extensionDecl = try ExtensionDeclSyntax("extension \(type): ReusableView") {
-         try VariableDeclSyntax("\(raw: isPublic ? "public " : "")static var reuseIdentifier: String") {
-            CodeBlockItemSyntax(#""\(\#(type).self)""#)
+   public static func expansion(
+      of node: AttributeSyntax,
+      providingMembersOf declaration: some DeclGroupSyntax,
+      conformingTo protocols: [TypeSyntax],
+      in context: some MacroExpansionContext
+   ) throws -> [DeclSyntax] {
+      guard let view = declaration.as(ClassDeclSyntax.self) else {
+         throw MacroExpansionErrorMessage("Use @Reusable on a UIView subclass")
+      }
+      let members = view.memberBlock.members
+      let methods = members.compactMap { $0.decl.as(FunctionDeclSyntax.self) }.filter { !$0.modifiers.isTypeMember }
+      var result = try initializers(for: view, methods: methods)
+      var bindings: [ViewBinding] = []
+      var names: Set<String> = []
+      for member in members {
+         guard let field = member.decl.as(VariableDeclSyntax.self),
+            field.attributes.attribute("Bind") != nil
+         else { continue }
+         do {
+            let binding = try ViewBinding(field)
+            guard names.insert(binding.name).inserted else {
+               throw MacroExpansionErrorMessage("Duplicate @Bind content property '\(binding.name)'")
+            }
+            bindings.append(binding)
+         } catch {
+            context.addDiagnostics(from: error, node: field)
+            return result
          }
       }
-      return [extensionDecl]
+      guard !bindings.isEmpty else { return result }
+
+      let access = view.modifiers.publicAccess
+      let content = members.first { $0.decl.asProtocol(NamedDeclSyntax.self)?.name.text == "Content" }
+      if content == nil {
+         let protocolDecl = try ProtocolDeclSyntax("@MainActor \(raw: access)protocol Content") {
+            for binding in bindings { binding.requirement }
+         }
+         result.append(DeclSyntax(protocolDecl))
+      }
+      if !methods.contains(where: { $0.name.text == "configure" }) {
+         let isProtocol = content?.decl.is(ProtocolDeclSyntax.self) ?? true
+         let contentType = isProtocol ? "any Content" : "Content"
+         let configure = try FunctionDeclSyntax("\(raw: access)func configure(with content: \(raw: contentType))") {
+            for binding in bindings { binding.update }
+         }
+         result.append(DeclSyntax(configure))
+      }
+      return result
    }
 
-   private static func _generateReusableNibConformance(
-      for type: some TypeSyntaxProtocol,
-      isPublic: Bool
-   ) throws -> [ExtensionDeclSyntax] {
-      let extensionDecl = try ExtensionDeclSyntax("extension \(type): NibReusableView") {
-         try VariableDeclSyntax("\(raw: isPublic ? "public " : "")static var reuseIdentifier: String") {
-            CodeBlockItemSyntax(#""\(\#(type).self)""#)
-         }
-         try VariableDeclSyntax("\(raw: isPublic ? "public " : "")static var nibName: String") {
-            CodeBlockItemSyntax(#""\(\#(type).self)""#)
-         }
-         try VariableDeclSyntax("\(raw: isPublic ? "public " : "")static var nibBundle: Bundle") {
-            CodeBlockItemSyntax(#"Bundle(for: \#(type).self)"#)
-         }
+   private static func initializers(
+      for view: ClassDeclSyntax,
+      methods: [FunctionDeclSyntax]
+   ) throws -> [DeclSyntax] {
+      guard !view.memberBlock.members.contains(where: { $0.decl.is(InitializerDeclSyntax.self) }) else { return [] }
+      let hooks = methods.filter { $0.name.text == "setup" }
+      guard let setup = hooks.first else { return [] }
+      guard hooks.count == 1, setup.signature.parameterClause.parameters.isEmpty,
+         setup.signature.effectSpecifiers == nil, setup.signature.returnClause == nil,
+         setup.genericParameterClause == nil
+      else {
+         throw MacroExpansionErrorMessage("Declare one synchronous setup() or provide a custom view initializer")
       }
-      return [extensionDecl]
+      let superclass = view.inheritanceClause?.inheritedTypes.first?.type.trimmedDescription
+      let access = view.modifiers.publicAccess
+      let initializer: DeclSyntax
+      let labels: String
+      switch superclass?.split(separator: ".").last {
+         case "UITableViewCell":
+            labels = "style:reuseIdentifier:"
+            initializer = """
+               \(raw: access)override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
+                  super.init(style: style, reuseIdentifier: reuseIdentifier)
+                  self.setup()
+               }
+               """
+         case "UITableViewHeaderFooterView":
+            labels = "reuseIdentifier:"
+            initializer = """
+               \(raw: access)override init(reuseIdentifier: String?) {
+                  super.init(reuseIdentifier: reuseIdentifier)
+                  self.setup()
+               }
+               """
+         case "UICollectionViewCell", "UICollectionViewListCell", "UICollectionReusableView", "UIView":
+            labels = "frame:"
+            initializer = """
+               \(raw: access)override init(frame: CGRect) {
+                  super.init(frame: frame)
+                  self.setup()
+               }
+               """
+         default:
+            throw MacroExpansionErrorMessage("Provide a custom initializer and call setup() for this superclass")
+      }
+      let message = "Use \(view.name.text).init(\(labels)) instead."
+      return [
+         initializer,
+         """
+         @available(*, unavailable, message: \(literal: message))
+         \(raw: access)required init?(coder: NSCoder) { nil }
+         """
+      ]
    }
 }

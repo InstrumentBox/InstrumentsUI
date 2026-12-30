@@ -22,30 +22,19 @@
 //  THE SOFTWARE.
 //
 
-#if canImport(UIKit)
+#if canImport(UIKit) && !os(watchOS)
 
-/// Generates conformance to a ``ReusableView`` protocol. Uses type name as reuse identifier.
-@attached(
-   extension,
-   conformances: ReusableView,
-   names:
-      named(reuseIdentifier)
-)
-public macro ReusableClass() = #externalMacro(module: "InstrumentsUIMacros", type: "ReusableMacro")
+/// Adds ``ReusableView`` conformance to cells, table headers and footers, and collection supplementary views.
+/// A generated initializer calls `setup()` after superclass initialization, if declared.
+/// Bound properties define a nested `Content` protocol and a `configure(with:)` method.
+/// Declare `configure` in the class body to customize how the view displays its content.
+@attached(member, names: named(Content), named(configure), named(init))
+@attached(extension, conformances: ReusableView, names: named(reuseIdentifier))
+public macro Reusable() = #externalMacro(module: "InstrumentsUIMacros", type: "ReusableMacro")
 
-/// Generates conformance to a ``NibReusableView`` protocol. Uses type name as reuse identifier and
-/// searches bundle containing given class for nib with name equal type name.
-@attached(
-   extension,
-   conformances: NibReusableView,
-   names:
-      named(reuseIdentifier),
-      named(nibName),
-      named(nibBundle)
-)
-public macro ReusableNib() = #externalMacro(
-   module: "InstrumentsUIMacros",
-   type: "ReusableMacro"
-)
+/// Binds one stored label, image view, activity indicator or progress view to reusable content.
+/// For example, `@Bind private let _titleLabel = UILabel()` adds `var title: String? { get }`.
+@attached(peer)
+public macro Bind() = #externalMacro(module: "InstrumentsUIMacros", type: "BindMacro")
 
 #endif

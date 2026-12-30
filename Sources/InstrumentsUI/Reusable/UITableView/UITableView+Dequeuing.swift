@@ -38,36 +38,12 @@ extension UITableView {
    ///                path provided to you by your data source object. This method uses the index
    ///                path to perform additional configuration based on the cell’s position in the
    ///                table view.
-   /// - Returns: A UITableViewCell object with the associated reuse identifier. This method
-   ///            might return not a valid cell.
+   /// - Returns: A cell of the registered type.
    public func dequeueReusableCell<Cell: UITableViewCell & ReusableView>(
       _ reusableCell: Cell.Type,
       for indexPath: IndexPath
    ) -> Cell {
-      _dequeueReusableCell(with: reusableCell.reuseIdentifier, for: indexPath)
-   }
-
-   /// Returns a reusable table-view cell object for the specified class and adds it to the table.
-   ///
-   /// - Parameters:
-   ///   - reusableCell: A cell class to be reused. It must conform to ``NibReusableView`` protocol.
-   ///   - indexPath: The index path specifying the location of the cell. Always specify the index
-   ///                path provided to you by your data source object. This method uses the index
-   ///                path to perform additional configuration based on the cell’s position in the
-   ///                table view.
-   /// - Returns: A UITableViewCell object with the associated reuse identifier. This method
-   ///            might return not a valid cell.
-   public func dequeueReusableCell<Cell: UITableViewCell & NibReusableView>(
-      _ reusableCell: Cell.Type,
-      for indexPath: IndexPath
-   ) -> Cell {
-      _dequeueReusableCell(with: reusableCell.reuseIdentifier, for: indexPath)
-   }
-
-   private func _dequeueReusableCell<Cell: UITableViewCell>(
-      with reuseIdentifier: String,
-      for indexPath: IndexPath
-   ) -> Cell {
+      let reuseIdentifier = reusableCell.reuseIdentifier
       let anyCell = dequeueReusableCell(
          withIdentifier: reuseIdentifier,
          for: indexPath
@@ -90,35 +66,13 @@ extension UITableView {
    /// - Parameters:
    ///   - reusableHeaderFooter: A header or footer class to be reused.
    ///                           It must conform to ``ReusableView`` protocol.
-   /// - Returns: A UITableViewHeaderFooterView object with the associated identifier or nil if no
-   ///            such object exists in the reusable view queue.
+   /// - Returns: A header or footer view of the registered type.
    public func dequeueReusableHeaderFooter<
       HeaderFooter: UITableViewHeaderFooterView & ReusableView
    >(
       _ reusableHeaderFooter: HeaderFooter.Type
    ) -> HeaderFooter {
-      _dequeueReusableHeaderFooter(with: reusableHeaderFooter.reuseIdentifier)
-   }
-
-   /// Returns a reusable header or footer view of specified class after locating it by its
-   /// identifier.
-   ///
-   /// - Parameters:
-   ///   - reusableHeaderFooter: A header or footer class to be reused.
-   ///                           It must conform to ``NibReusableView`` protocol.
-   /// - Returns: A UITableViewHeaderFooterView object with the associated identifier or nil if no
-   ///            such object exists in the reusable view queue.
-   public func dequeueReusableHeaderFooter<
-      HeaderFooter: UITableViewHeaderFooterView & NibReusableView
-   >(
-      _ reusableHeaderFooter: HeaderFooter.Type
-   ) -> HeaderFooter {
-      _dequeueReusableHeaderFooter(with: reusableHeaderFooter.reuseIdentifier)
-   }
-
-   private func _dequeueReusableHeaderFooter<HeaderFooter: UITableViewHeaderFooterView>(
-      with reuseIdentifier: String
-   ) -> HeaderFooter {
+      let reuseIdentifier = reusableHeaderFooter.reuseIdentifier
       let anyHeaderFooter = dequeueReusableHeaderFooterView(
          withIdentifier: reuseIdentifier
       )
