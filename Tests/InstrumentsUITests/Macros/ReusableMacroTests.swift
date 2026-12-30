@@ -47,14 +47,15 @@ struct ReusableMacroTests {
          """,
          expandedSource: """
          class SomeView: UIView { }
-         
+
          extension SomeView: ReusableView {
             static var reuseIdentifier: String {
                "\\(SomeView.self)"
             }
          }
          """,
-         macros: testMacros
+         macros: testMacros,
+         indentationWidth: .spaces(3)
       )
    }
 
@@ -67,7 +68,7 @@ struct ReusableMacroTests {
          """,
          expandedSource: """
          final class SomeView: UIView { }
-         
+
          extension SomeView: NibReusableView {
             static var reuseIdentifier: String {
                "\\(SomeView.self)"
@@ -80,7 +81,8 @@ struct ReusableMacroTests {
             }
          }
          """,
-         macros: testMacros
+         macros: testMacros,
+         indentationWidth: .spaces(3)
       )
    }
 
@@ -93,14 +95,15 @@ struct ReusableMacroTests {
          """,
          expandedSource: """
          public final class SomeView: UIView { }
-         
+
          extension SomeView: ReusableView {
             public static var reuseIdentifier: String {
                "\\(SomeView.self)"
             }
          }
          """,
-         macros: testMacros
+         macros: testMacros,
+         indentationWidth: .spaces(3)
       )
    }
 
@@ -113,7 +116,7 @@ struct ReusableMacroTests {
          """,
          expandedSource: """
          open class SomeView: UIView { }
-         
+
          extension SomeView: NibReusableView {
             public static var reuseIdentifier: String {
                "\\(SomeView.self)"
@@ -126,7 +129,8 @@ struct ReusableMacroTests {
             }
          }
          """,
-         macros: testMacros
+         macros: testMacros,
+         indentationWidth: .spaces(3)
       )
    }
 
@@ -139,15 +143,13 @@ struct ReusableMacroTests {
          final class SomeView: UIView { }
          """,
          expandedSource: """
-         @ReusableNib
-         @ReusableClass
          final class SomeView: UIView { }
          """,
          diagnostics: [
-            DiagnosticSpec(message: "@ReusableClass can't be applied at the same time with @ReusableNib", line: 1, column: 1),
-            DiagnosticSpec(message: "@ReusableNib can't be applied at the same time with @ReusableClass", line: 2, column: 1)
+            DiagnosticSpec(message: "@ReusableNib can't be applied at the same time with @ReusableClass", line: 1, column: 1),
+            DiagnosticSpec(message: "@ReusableClass can't be applied at the same time with @ReusableNib", line: 2, column: 1)
          ],
-         macros: testMacros,
+         macros: testMacros
       )
    }
 }

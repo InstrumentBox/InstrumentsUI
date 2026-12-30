@@ -1,4 +1,4 @@
-// swift-tools-version:6.0
+// swift-tools-version:6.4
 
 //
 //  Package.swift
@@ -44,7 +44,7 @@ let package = Package(
       .library(name: "InstrumentsUI", targets: ["InstrumentsUI"]),
    ],
    dependencies: [
-      .package(url: "https://github.com/apple/swift-syntax.git", from: "600.0.0")
+      .package(url: "https://github.com/swiftlang/swift-syntax", from: "604.0.0")
    ],
    targets: [
       .target(
@@ -57,6 +57,8 @@ let package = Package(
       .macro(
          name: "InstrumentsUIMacros",
          dependencies: [
+            .product(name: "SwiftSyntax", package: "swift-syntax"),
+            .product(name: "SwiftSyntaxBuilder", package: "swift-syntax"),
             .product(name: "SwiftSyntaxMacros", package: "swift-syntax"),
             .product(name: "SwiftCompilerPlugin", package: "swift-syntax")
          ],
