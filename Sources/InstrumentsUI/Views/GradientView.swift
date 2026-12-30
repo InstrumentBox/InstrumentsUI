@@ -62,13 +62,13 @@ open class GradientView: UIView {
    public override init(frame: CGRect) {
       super.init(frame: frame)
 
-      updateGradient()
+      configureGradient()
    }
 
    public required init?(coder: NSCoder) {
       super.init(coder: coder)
 
-      updateGradient()
+      configureGradient()
    }
 
    // MARK: - Gradient
@@ -77,18 +77,25 @@ open class GradientView: UIView {
       CAGradientLayer.self
    }
 
-   private func updateGradient() {
-      guard
-         let layer = layer as? CAGradientLayer,
-         let fromColor = fromColor,
-         let toColor = toColor
-      else {
-         return
+   private func configureGradient() {
+      registerForTraitChanges(UITraitCollection.systemTraitsAffectingColorAppearance) { (view: GradientView, _) in
+         view.updateGradient()
       }
+      updateGradient()
+   }
 
-      layer.colors = [fromColor, toColor]
+   private func updateGradient() {
+      guard let layer = layer as? CAGradientLayer else { return }
       layer.startPoint = startPoint
       layer.endPoint = endPoint
+      guard let fromColor, let toColor else {
+         layer.colors = nil
+         return
+      }
+      layer.colors = [
+         fromColor.resolvedColor(with: traitCollection).cgColor,
+         toColor.resolvedColor(with: traitCollection).cgColor
+      ]
    }
 }
 
