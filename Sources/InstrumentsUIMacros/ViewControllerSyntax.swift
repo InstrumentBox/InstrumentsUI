@@ -88,15 +88,19 @@ struct RootViewName {
       into body: inout [CodeBlockItemSyntax],
       in context: some MacroExpansionContext
    ) -> ExprSyntax {
-      let key: ExprSyntax = "Self.__OutletAccess.__shared"
-      var value: ExprSyntax = "\(raw: type).__read_\(raw: path[0])(self.\(raw: property), \(key))"
-      // Keep each inferred type and pass only the shared subview key beyond the root.
+      var value: ExprSyntax = "\(raw: type).__read_\(raw: path[0])(self, Self.__OutletAccess.__shared)"
+      // Each step consumes the previous reader's result, never a caller-supplied view.
       for name in path.dropFirst() {
          let parent = context.makeUniqueName("__view")
          body.append("let \(parent) = \(value)")
-         value = "Swift.type(of: \(parent)).__read_\(raw: name)(\(parent), \(key) as any InstrumentsUI.__ViewAccess)"
+         value = "Swift.type(of: \(parent).__value).__read_\(raw: name)(\(parent))"
       }
-      return value
+      return "\(value).__value"
+   }
+
+   init(viewName: String) {
+      type = viewName
+      property = type.prefix(1).lowercased() + type.dropFirst()
    }
 
    init(_ controller: ClassDeclSyntax) throws {
@@ -105,8 +109,7 @@ struct RootViewName {
          throw MacroExpansionErrorMessage(
             "Expected a name ending in ViewController, for example SomeViewController for SomeView")
       }
-      type = String(name.dropLast("Controller".count))
-      property = type.prefix(1).lowercased() + type.dropFirst()
+      self.init(viewName: String(name.dropLast("Controller".count)))
    }
 
    init(in context: some MacroExpansionContext) throws {

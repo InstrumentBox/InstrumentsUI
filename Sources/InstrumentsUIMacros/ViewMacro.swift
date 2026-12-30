@@ -56,10 +56,13 @@ public struct ViewMacro: MemberMacro {
 
    fileprivate static func members(for view: ClassDeclSyntax, isRoot: Bool) throws -> [DeclSyntax] {
       var readers: [DeclSyntax] = []
+      let source: String
       if isRoot {
          readers.append("typealias __Controller = \(view.name.trimmed)Controller")
+         source = "__Controller." + RootViewName(viewName: view.name.text).property
+      } else {
+         source = view.name.text
       }
-      let access: TypeSyntax = isRoot ? "__Controller.__OutletAccess" : "any InstrumentsUI.__ViewAccess"
       var names: Set<String> = []
       for member in view.memberBlock.members {
          guard let field = member.decl.as(VariableDeclSyntax.self),
@@ -72,13 +75,8 @@ public struct ViewMacro: MemberMacro {
             else { continue }
             let name = identifier.bindingName
             names.insert(name)
-            // Closure inference preserves the actual type, including properties without a type annotation.
-            readers.append(
-               """
-               static let __read_\(raw: name) = { (__view: \(view.name.trimmed), _: \(access)) in
-                  __view.\(identifier)
-               }
-               """)
+            // Form the key path here, where private properties and their inferred types are visible.
+            readers.append("static let __read_\(raw: name) = InstrumentsUI.__ViewReader(\\\(raw: source).\(identifier))")
          }
       }
       // Resolve aliases after collecting every exact name, regardless of declaration order.

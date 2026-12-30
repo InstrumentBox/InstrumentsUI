@@ -47,9 +47,7 @@ struct ViewControllerMacroTests {
 
             typealias __Controller = ListViewController
 
-            static let __read__button = { (__view: ListView, _: __Controller.__OutletAccess) in
-               __view._button
-            }
+            static let __read__button = InstrumentsUI.__ViewReader(\\__Controller.listView._button)
 
             static let __read_button = __read__button
 
@@ -86,14 +84,37 @@ struct ViewControllerMacroTests {
          final class Header: UIView {
             private let _view = UIControl()
 
-            static let __read__view = { (__view: Header, _: any InstrumentsUI.__ViewAccess) in
-               __view._view
-            }
+            static let __read__view = InstrumentsUI.__ViewReader(\\Header._view)
 
             static let __read_view = __read__view
          }
          """,
          macros: ["View": ViewMacro.self],
+         indentationWidth: .spaces(3)
+      )
+   }
+
+   @Test("Nested outlets pass the result of the root reader to the subview reader")
+   func nestedOutlet() {
+      assertMacroExpansion(
+         #"""
+         @ViewController
+         final class ListViewController: UIViewController {
+            @Outlet(\.header.button) var button: UIButton
+         }
+         """#,
+         expandedSource: """
+         @ViewController
+         final class ListViewController: UIViewController {
+            var button: UIButton {
+               get {
+                  let __macro_local_6__viewfMu_ = ListView.__read_header(self, Self.__OutletAccess.__shared)
+                  return Swift.type(of: __macro_local_6__viewfMu_.__value).__read_button(__macro_local_6__viewfMu_).__value
+               }
+            }
+         }
+         """,
+         macros: ["Outlet": OutletMacro.self],
          indentationWidth: .spaces(3)
       )
    }
@@ -113,13 +134,13 @@ struct ViewControllerMacroTests {
          final class ListViewController: UIViewController {
             private var `switch`: UISwitch {
                get {
-                  return ListView.__read_switch(self.listView, Self.__OutletAccess.__shared)
+                  return ListView.__read_switch(self, Self.__OutletAccess.__shared).__value
                }
             }
             private func refresh() async {}
             @objc func cancel() {}
 
-            final class __OutletAccess: InstrumentsUI.__ViewAccess {
+            final class __OutletAccess: Sendable {
                fileprivate static let __shared = __OutletAccess()
                private init() {
                }
@@ -136,11 +157,14 @@ struct ViewControllerMacroTests {
                      await self?.refresh()
                   }
                }
-               let __macro_local_9__controlfMu_: UIControl = ListView.__read_switch(self.listView, Self.__OutletAccess.__shared)
+               let __macro_local_9__controlfMu_: UIControl = ListView.__read_switch(self, Self.__OutletAccess.__shared).__value
                __macro_local_9__controlfMu_.addAction(__macro_local_8__actionfMu_, for: .touchUpInside)
-               let __macro_local_9__controlfMu0_: UIControl = ListView.__read__retry(self.listView, Self.__OutletAccess.__shared)
+               let __macro_local_9__controlfMu0_: UIControl = ListView.__read__retry(self, Self.__OutletAccess.__shared).__value
                __macro_local_9__controlfMu0_.addAction(__macro_local_8__actionfMu_, for: .touchUpInside)
             }
+         }
+
+         extension ListViewController: InstrumentsUI.__ViewController {
          }
          """#,
          macros: [
@@ -245,6 +269,9 @@ struct ViewControllerMacroTests {
          class ListViewController: UIViewController {
             let \(first) = UIViewController()
             let \(second) = UIViewController()
+         }
+
+         extension ListViewController: InstrumentsUI.__ViewController {
          }
          """,
          diagnostics: [

@@ -89,6 +89,17 @@ final class NestedViewController: UIViewController {
 }
 
 @ViewController
+final class ReuseViewController: UIViewController {
+   @Outlet var controls: DetachedControlsView
+   @Outlet(\.controls.titleLabel) var label: UILabel
+
+   @Action(\.controls.button)
+   private func tap() {
+      label.text = "Tapped"
+   }
+}
+
+@ViewController
 final class PairViewController: UIViewController {
    @Child let _headerViewController = ChildProbe()
    @Child let otherViewController = ChildProbe()
@@ -221,6 +232,30 @@ struct ViewControllerIntegrationTests {
       controller.footerButton.sendActions(for: .touchDown)
       #expect(controller.headerLabel.text == "Header!")
       #expect(label.text == "Header!!")
+   }
+
+   @Test("Another controller can bind inherited controls before adding the view")
+   func detachedBindings() throws {
+      let controller = ReuseViewController()
+      let controls = controller.controls
+      #expect(controls.superview == nil)
+      #expect(controller.label.text == "Detached")
+      let button = try #require(controls.subviews.last as? UIButton)
+      button.sendActions(for: .touchUpInside)
+      controller.view.addSubview(controls)
+      #expect(controller.label.text == "Tapped")
+   }
+
+   @Test("A valid key cannot read a subview after it moves to another controller")
+   func foreignSubview() {
+      let controller = ReuseViewController()
+      let other = NestedViewController()
+      let access = ReuseView.__read_controls(controller, ReuseViewController.__OutletAccess.__shared)
+      let reader = NestedControlsView.__read_titleLabel
+      controller.view.addSubview(access.__value)
+      #expect(reader.__read(access)?.__value === controller.label)
+      other.view.addSubview(access.__value)
+      #expect(reader.__read(access) == nil)
    }
 
    @Test("An async action on a nested control starts with user-initiated priority")

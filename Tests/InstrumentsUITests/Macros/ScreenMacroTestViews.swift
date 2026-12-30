@@ -59,7 +59,7 @@ final class ExactNameView: UIView {
 }
 
 @View
-final class NestedControlsView: UIView {
+class NestedControlsView: UIView {
    private let _titleLabel = UILabel()
    private let _button = UIButton()
    private let button = UIButton()
@@ -70,6 +70,13 @@ final class NestedControlsView: UIView {
       addSubview(_button)
       addSubview(button)
    }
+}
+
+final class DetachedControlsView: NestedControlsView {}
+
+@RootView
+final class ReuseView: UIView {
+   private let _controls = DetachedControlsView(title: "Detached")
 }
 
 @View

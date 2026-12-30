@@ -25,7 +25,18 @@
 public import SwiftSyntax
 public import SwiftSyntaxMacros
 
-public struct ViewControllerMacro: MemberMacro, MemberAttributeMacro {
+public struct ViewControllerMacro: MemberMacro, MemberAttributeMacro, ExtensionMacro {
+   public static func expansion(
+      of node: AttributeSyntax,
+      attachedTo declaration: some DeclGroupSyntax,
+      providingExtensionsOf type: some TypeSyntaxProtocol,
+      conformingTo protocols: [TypeSyntax],
+      in context: some MacroExpansionContext
+   ) throws -> [ExtensionDeclSyntax] {
+      guard declaration.is(ClassDeclSyntax.self) else { return [] }
+      return [try ExtensionDeclSyntax("extension \(type): InstrumentsUI.__ViewController {}")]
+   }
+
    public static func expansion(
       of node: AttributeSyntax,
       attachedTo declaration: some DeclGroupSyntax,
@@ -109,7 +120,7 @@ public struct ViewControllerMacro: MemberMacro, MemberAttributeMacro {
             } else {
                control = context.makeUniqueName("__control")
                let value = root.read(path, into: &body, in: context)
-               body.append("let \(control): UIControl = \(value)")
+               body.append("let \(control): UIControl = \(value)\n")
                controls[path] = control
             }
             body.append("\(control).addAction(\(action), for: \(event))")
@@ -117,7 +128,7 @@ public struct ViewControllerMacro: MemberMacro, MemberAttributeMacro {
       }
       return [
          """
-         final class __OutletAccess: InstrumentsUI.__ViewAccess {
+         \(raw: access)final class __OutletAccess: Sendable {
             fileprivate static let __shared = __OutletAccess()
             private init() {}
          }

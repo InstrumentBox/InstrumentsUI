@@ -108,7 +108,9 @@ final class CounterViewController: UIViewController {
 - A single `@Action` applies the same event to every listed control. Listing two paths to the same control calls the handler only once.
 - The compiler checks each path and its result type. The property must match the outlet type. Each action path must end at a `UIControl`.
 
-Declare bindings and private stored properties directly in the class body. Macros cannot collect them from extensions. The view generates readers for private stored instance properties without accessor blocks. Their types must be visible in the module. Access starts with a key available in the controller's file. Helper names begin with `__`.
+Declare bindings and private stored properties directly in the class body. Macros cannot collect them from extensions. The view generates readers for private stored instance properties without accessor blocks. Their types must be visible in the module.
+
+The first reader requires the paired controller and a key available only in its file. Each nested reader takes the preceding reader's result. You can bind a subview before adding it to the hierarchy. Once it has a controller in its responder chain, reading through it requires that controller to own the binding. Moving it to another controller and reading through the old binding triggers a precondition failure. Helpers prefixed with `__` are implementation details.
 
 ## Configure reusable views
 

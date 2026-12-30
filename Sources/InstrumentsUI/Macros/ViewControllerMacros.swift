@@ -40,6 +40,7 @@ public macro RootView() = #externalMacro(module: "InstrumentsUIMacros", type: "R
 /// Set `passController` to pass `controller: self` before any child views.
 @attached(member, names: named(__OutletAccess), named(loadView), arbitrary)
 @attached(memberAttribute)
+@attached(extension, conformances: __ViewController)
 public macro ViewController(passController: Bool = false) = #externalMacro(
    module: "InstrumentsUIMacros",
    type: "ViewControllerMacro"
@@ -51,10 +52,71 @@ public macro ViewController(passController: Bool = false) = #externalMacro(
 @attached(peer)
 public macro Child() = #externalMacro(module: "InstrumentsUIMacros", type: "ChildMacro")
 
-/// Shared by the controller-specific keys used to read reusable subviews.
-public protocol __ViewAccess: AnyObject, Sendable {}
+/// Associates each controller with its own file-scoped key.
+@_documentation(visibility: internal)
+@MainActor
+public protocol __ViewController: UIViewController {
+   associatedtype __OutletAccess: AnyObject, Sendable
+}
+
+/// Only a reader can pass a value to the next component of a binding.
+@_documentation(visibility: internal)
+@MainActor
+public struct __ViewAccess<Value> {
+   public let __value: Value
+   fileprivate let controller: UIViewController
+
+   fileprivate init(_ value: Value, controller: UIViewController) {
+      __value = value
+      self.controller = controller
+   }
+}
+
+/// A root reader starts at the paired controller. A subview reader can only continue a path.
+@_documentation(visibility: internal)
+@MainActor
+public struct __ViewReader<Parent, Value> {
+   private let path: KeyPath<Parent, Value>
+
+   public init(_ path: KeyPath<Parent, Value>) {
+      self.path = path
+   }
+
+   public func callAsFunction(
+      _ controller: Parent, _: Parent.__OutletAccess
+   ) -> __ViewAccess<Value> where Parent: __ViewController {
+      __ViewAccess(controller[keyPath: path], controller: controller)
+   }
+
+   public func callAsFunction<Subview: UIView>(
+      _ parent: __ViewAccess<Subview>
+   ) -> __ViewAccess<Value> where Parent: UIView {
+      guard let access = __read(parent) else {
+         preconditionFailure("The subview must belong to the controller that owns the binding.")
+      }
+      return access
+   }
+
+   package func __read<Subview: UIView>(
+      _ parent: __ViewAccess<Subview>
+   ) -> __ViewAccess<Value>? where Parent: UIView {
+      // The reader may be inherited from a superclass of the stored view.
+      guard let view = parent.__value as? Parent else { return nil }
+      // A detached view has no owner yet. Otherwise the nearest controller owns it.
+      var responder = view.next
+      while let current = responder {
+         if let owner = current as? UIViewController {
+            guard owner === parent.controller else { return nil }
+            break
+         }
+         responder = current.next
+      }
+      return __ViewAccess(view[keyPath: path], controller: parent.controller)
+   }
+}
 
 /// Supplies the implicit key path root. The macros resolve each component at compile time.
+@_documentation(visibility: internal)
 @dynamicMemberLookup
 public struct __ViewPath {
    public subscript(dynamicMember _: String) -> Self { self }
