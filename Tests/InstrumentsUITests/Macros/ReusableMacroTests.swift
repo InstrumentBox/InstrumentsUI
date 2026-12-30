@@ -42,7 +42,7 @@ struct ReusableMacroTests {
 
          extension HeaderView: ReusableView {
             public static var reuseIdentifier: String {
-               "\\(HeaderView.self)"
+               String(reflecting: self)
             }
          }
          """,
@@ -77,7 +77,7 @@ struct ReusableMacroTests {
 
          extension Header: ReusableView {
             static var reuseIdentifier: String {
-               "\\(Header.self)"
+               String(reflecting: self)
             }
          }
          """,
@@ -132,7 +132,7 @@ struct ReusableMacroTests {
 
          extension SongCell: ReusableView {
             public static var reuseIdentifier: String {
-               "\\(SongCell.self)"
+               String(reflecting: self)
             }
          }
          """,
@@ -174,7 +174,7 @@ struct ReusableMacroTests {
 
          extension StatusCell: ReusableView {
             static var reuseIdentifier: String {
-               "\\(StatusCell.self)"
+               String(reflecting: self)
             }
          }
          """,
@@ -201,7 +201,7 @@ struct ReusableMacroTests {
 
          extension PhotoCell: ReusableView {
             static var reuseIdentifier: String {
-               "\\(PhotoCell.self)"
+               String(reflecting: self)
             }
          }
          """,

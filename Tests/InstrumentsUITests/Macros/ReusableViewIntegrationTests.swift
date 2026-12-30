@@ -101,6 +101,34 @@ private struct Heading: TableHeader.Content, CollectionHeader.Content {
    let title: String?
 }
 
+@Reusable
+private class BaseCollectionCell: UICollectionViewCell {}
+
+private enum Albums {
+   final class Cell: BaseCollectionCell {}
+}
+
+private enum Artists {
+   final class Cell: BaseCollectionCell {}
+}
+
+@MainActor
+private final class LibraryDataSource: NSObject, UICollectionViewDataSource {
+   func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int {
+      2
+   }
+
+   func collectionView(
+      _ collectionView: UICollectionView,
+      cellForItemAt indexPath: IndexPath
+   ) -> UICollectionViewCell {
+      if indexPath.item == 0 {
+         return collectionView.dequeueReusableCell(Albums.Cell.self, for: indexPath)
+      }
+      return collectionView.dequeueReusableCell(Artists.Cell.self, for: indexPath)
+   }
+}
+
 @MainActor
 private final class HeaderDataSource: NSObject, UICollectionViewDataSource {
    var header: CollectionHeader?
@@ -139,6 +167,22 @@ private struct Download: DownloadCell.Content, CaptionCell.Content {
 @MainActor
 @Suite("Reusable view macros")
 struct ReusableViewIntegrationTests {
+   @Test("Subclasses with the same short name inherit distinct reuse identifiers")
+   func inheritedIdentifiers() throws {
+      try #require(Albums.Cell.reuseIdentifier != Artists.Cell.reuseIdentifier)
+      let frame = CGRect(x: 0, y: 0, width: 320, height: 200)
+      let collection = UICollectionView(frame: frame, collectionViewLayout: UICollectionViewFlowLayout())
+      let dataSource = LibraryDataSource()
+      collection.registerReusableCells(Albums.Cell.self, Artists.Cell.self)
+      collection.dataSource = dataSource
+      withExtendedLifetime(dataSource) {
+         collection.reloadData()
+         collection.layoutIfNeeded()
+         #expect(collection.cellForItem(at: IndexPath(item: 0, section: 0)) is Albums.Cell)
+         #expect(collection.cellForItem(at: IndexPath(item: 1, section: 0)) is Artists.Cell)
+      }
+   }
+
    @Test("A dequeued table cell updates and clears only controls marked with @Content")
    func tableCell() throws {
       let table = UITableView()

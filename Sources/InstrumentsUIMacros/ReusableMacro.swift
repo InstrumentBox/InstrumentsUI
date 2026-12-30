@@ -37,7 +37,7 @@ public struct ReusableMacro: MemberMacro, ExtensionMacro {
       let access = view.modifiers.publicAccess
       let conformance = try ExtensionDeclSyntax("extension \(type): ReusableView") {
          try VariableDeclSyntax("\(raw: access)static var reuseIdentifier: String") {
-            CodeBlockItemSyntax(#""\(\#(type).self)""#)
+            CodeBlockItemSyntax("String(reflecting: self)")
          }
       }
       return [conformance]

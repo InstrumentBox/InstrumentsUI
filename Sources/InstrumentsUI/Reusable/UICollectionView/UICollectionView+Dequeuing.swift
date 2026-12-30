@@ -46,10 +46,9 @@ extension UICollectionView {
       let reuseIdentifier = reusableCell.reuseIdentifier
       let anyCell = dequeueReusableCell(withReuseIdentifier: reuseIdentifier, for: indexPath)
       guard let cell = anyCell as? Cell else {
-         let expected = "expected \(Cell.self)"
-         let received = "received \(type(of: anyCell))"
-         assertionFailure("Couldn't dequeue cell: \(expected) but \(received)")
-         return Cell(frame: .zero)
+         let expected = String(reflecting: reusableCell)
+         let received = String(reflecting: type(of: anyCell))
+         preconditionFailure("Expected \(expected) for reuse identifier '\(reuseIdentifier)', received \(received)")
       }
 
       return cell
@@ -84,10 +83,9 @@ extension UICollectionView {
          for: indexPath
       )
       guard let supplementaryView = anySupplementaryView as? SupplementaryView else {
-         let expected = "expected \(SupplementaryView.self)"
-         let received = "received \(type(of: anySupplementaryView))"
-         assertionFailure("Couldn't dequeue supplementary view: \(expected) but \(received)")
-         return SupplementaryView(frame: .zero)
+         let expected = String(reflecting: reusableSupplementaryView)
+         let received = String(reflecting: type(of: anySupplementaryView))
+         preconditionFailure("Expected \(expected) for '\(reuseIdentifier)' of kind '\(kind)', received \(received)")
       }
 
       return supplementaryView

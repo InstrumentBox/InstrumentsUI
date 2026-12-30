@@ -49,10 +49,9 @@ extension UITableView {
          for: indexPath
       )
       guard let cell = anyCell as? Cell else {
-         let expected = "expected \(Cell.self)"
-         let received = "received \(type(of: anyCell))"
-         assertionFailure("Couldn't dequeue cell: \(expected) but \(received)")
-         return Cell(style: .default, reuseIdentifier: reuseIdentifier)
+         let expected = String(reflecting: reusableCell)
+         let received = String(reflecting: type(of: anyCell))
+         preconditionFailure("Expected \(expected) for reuse identifier '\(reuseIdentifier)', received \(received)")
       }
 
       return cell
@@ -77,10 +76,9 @@ extension UITableView {
          withIdentifier: reuseIdentifier
       )
       guard let headerFooter = anyHeaderFooter as? HeaderFooter else {
-         let expected = "expected \(HeaderFooter.self)"
-         let received = "received \(type(of: anyHeaderFooter))"
-         assertionFailure("Couldn't dequeue header footer: \(expected) but \(received)")
-         return HeaderFooter(reuseIdentifier: reuseIdentifier)
+         let expected = String(reflecting: reusableHeaderFooter)
+         let received = anyHeaderFooter.map { String(reflecting: type(of: $0)) } ?? "nil"
+         preconditionFailure("Expected \(expected) for reuse identifier '\(reuseIdentifier)', received \(received)")
       }
 
       return headerFooter

@@ -110,7 +110,7 @@ Declare bindings and private stored properties directly in the class body. Macro
 
 ## Configure reusable views
 
-`@Reusable` adds `ReusableView` conformance and uses the class name as the reuse identifier. Use it on cells, table headers and footers, and collection supplementary views.
+`@Reusable` adds `ReusableView` conformance to cells, table headers and footers, and collection supplementary views. It derives the reuse identifier from the fully qualified name of the concrete class, so subclasses and types in different modules get distinct identifiers.
 
 ```swift
 import InstrumentsUI
