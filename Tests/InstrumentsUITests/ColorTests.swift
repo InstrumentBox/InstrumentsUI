@@ -55,4 +55,22 @@ struct ColorTests {
       #expect(IUColor(rgba: "00000000") == IUColor(rgb: 0, alpha: 0))
       #expect(IUColor(rgba: "#123456") == IUColor(rgb: 0))
    }
+
+#if canImport(AppKit) && !canImport(UIKit)
+   @MainActor
+   @Test("Brightness adjustment accepts catalog, grayscale and CMYK colors")
+   func brightness() throws {
+      let colors = [
+         NSColor.labelColor,
+         NSColor(white: 0.5, alpha: 0.75),
+         NSColor(deviceCyan: 0, magenta: 1, yellow: 1, black: 0, alpha: 1)
+      ]
+      for color in colors {
+         let original = try #require(color.usingColorSpace(.extendedSRGB))
+         let darker = color.withBrightnessFactor(0.5)
+         #expect(abs(darker.brightnessComponent - original.brightnessComponent * 0.5) < 0.0001)
+         #expect(darker.alphaComponent == original.alphaComponent)
+      }
+   }
+#endif
 }

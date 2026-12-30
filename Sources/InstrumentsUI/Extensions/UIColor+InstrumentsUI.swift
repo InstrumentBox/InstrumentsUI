@@ -94,7 +94,8 @@ extension IUColor {
          return self
       }
 #else
-      getHue(&h, saturation: &s, brightness: &b, alpha: &a)
+      guard let rgb = usingColorSpace(.extendedSRGB) else { return self }
+      rgb.getHue(&h, saturation: &s, brightness: &b, alpha: &a)
 #endif
 
       return IUColor(hue: h, saturation: s, brightness: b * factor, alpha: a)
