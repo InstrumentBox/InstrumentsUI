@@ -85,8 +85,8 @@ public struct ActionMacro: PeerMacro {
          if method.signature.effectSpecifiers?.asyncSpecifier != nil {
             throw MacroExpansionErrorMessage("An async action requires a control key path")
          }
-      } else if node.actionControl == nil {
-         throw MacroExpansionErrorMessage(#"Use a single control name, for example @Action(\._button)"#)
+      } else if node.actionBinding == nil {
+         throw MacroExpansionErrorMessage(#"Each @Action path must name a control directly, for example \._button"#)
       }
       return []
    }

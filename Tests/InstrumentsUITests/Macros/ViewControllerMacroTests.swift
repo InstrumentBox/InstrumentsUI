@@ -67,14 +67,14 @@ struct ViewControllerMacroTests {
       )
    }
 
-   @Test("The controller binds outlets, async actions and manual selectors")
+   @Test("One async action can bind controls with and without outlets alongside a manual selector")
    func controller() {
       assertMacroExpansion(
          #"""
          @Controller(passController: true)
          final class ListViewController: UIViewController {
             @Outlet private var _button: UIButton
-            @Action(\._button) private func refresh() async {}
+            @Action(\._button, \._retry, \._button) private func refresh() async {}
             @Action func cancel() {}
          }
          """#,
@@ -106,6 +106,12 @@ struct ViewControllerMacroTests {
                         await self?.refresh()
                      }
                   }, for: .touchUpInside)
+               let __control_retry: UIControl = ListView.__read_retry(self.listView, Self.__OutletAccess.__shared)
+               __control_retry.addAction(UIAction { [weak self] _ in
+                     Task { [weak self] in
+                        await self?.refresh()
+                     }
+                  }, for: .touchUpInside)
             }
          }
          """#,
@@ -118,13 +124,13 @@ struct ViewControllerMacroTests {
       )
    }
 
-   @Test("Action bindings require a single property on the root view")
+   @Test("Every action path must refer directly to a property on the root view")
    func nestedActionPath() {
       assertMacroExpansion(
          #"""
          @Controller
          final class ListViewController: UIViewController {
-            @Action(\._toolbar._button) func refresh() {}
+            @Action(\._button, \._toolbar._retry, for: .touchDown) func refresh() {}
          }
          """#,
          expandedSource: """
@@ -135,7 +141,7 @@ struct ViewControllerMacroTests {
          """,
          diagnostics: [
             DiagnosticSpec(
-               message: #"Use a single control name, for example @Action(\._button)"#,
+               message: #"Each @Action path must name a control directly, for example \._button"#,
                line: 3, column: 4
             )
          ],

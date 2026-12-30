@@ -42,12 +42,12 @@ final class BindingViewController: UIViewController {
 final class ActionViewController: UIViewController {
    private(set) var events: [UIControl.Event] = []
 
-   @Action(\._button)
+   @Action(\._button, \._other)
    private func tap() {
       events.append(.touchUpInside)
    }
 
-   @Action(\._button, for: .touchDown)
+   @Action(\._button, \._other, for: .touchDown)
    private func press() {
       events.append(.touchDown)
    }
@@ -114,14 +114,29 @@ struct ViewControllerIntegrationTests {
       #expect(button.isSelected)
    }
 
-   @Test("Two actions share a private button without declaring an outlet")
+   @Test("Both private buttons trigger each action once before and after reload without outlets")
    func actionsWithoutOutlet() throws {
       let controller = ActionViewController()
-      let button = try #require(controller.actionView.subviews.first as? UIButton)
-      button.sendActions(for: .touchDown)
-      #expect(controller.events == [.touchDown])
-      button.sendActions(for: .touchUpInside)
-      #expect(controller.events == [.touchDown, .touchUpInside])
+      var expected: [UIControl.Event] = []
+
+      func checkActions(in view: ActionView) throws {
+         let buttons = view.subviews.compactMap { $0 as? UIButton }
+         try #require(buttons.count == 2)
+         for button in buttons {
+            for event in [UIControl.Event.touchDown, .touchUpInside] {
+               button.sendActions(for: event)
+               expected.append(event)
+               #expect(controller.events == expected)
+            }
+         }
+      }
+
+      let root = controller.actionView
+      try checkActions(in: root)
+      controller.view = nil
+      let next = controller.actionView
+      #expect(next !== root)
+      try checkActions(in: next)
    }
 
    @Test("Retaining the view does not retain the action target")

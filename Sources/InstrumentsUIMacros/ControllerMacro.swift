@@ -87,20 +87,26 @@ public struct ControllerMacro: MemberMacro, MemberAttributeMacro {
       var controls: Set<String> = []
       for member in members {
          guard let method = member.decl.as(FunctionDeclSyntax.self),
-            let action = method.attributes.attribute("Action"),
-            let name = action.actionControl
+            let binding = method.attributes.attribute("Action")?.actionBinding
          else { continue }
 
-         if controls.insert(name.text).inserted {
-            body.append("let __control\(name): UIControl = \(root.read(name))")
+         var event: ExprSyntax = binding.event ?? ".touchUpInside"
+         if binding.controls.count > 1, let expression = binding.event {
+            let sharedEvent = context.makeUniqueName("__event")
+            body.append("let \(sharedEvent): UIControl.Event = \(expression.trimmed)\n")
+            event = "\(sharedEvent)"
          }
-         let event: ExprSyntax = action.argumentsList.dropFirst().first ?? ".touchUpInside"
          let call: ExprSyntax = method.signature.effectSpecifiers?.asyncSpecifier == nil
             ? "self?.\(method.name.trimmed)()"
             : "Task { [weak self] in await self?.\(method.name.trimmed)() }"
-         body.append(
-            "__control\(name).addAction(UIAction { [weak self] _ in \(call) }, for: \(event))"
-         )
+         for name in binding.controls {
+            if controls.insert(name.text).inserted {
+               body.append("let __control\(name): UIControl = \(root.read(name))")
+            }
+            body.append(
+               "__control\(name).addAction(UIAction { [weak self] _ in \(call) }, for: \(event))"
+            )
+         }
       }
       return [
          """

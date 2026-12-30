@@ -38,13 +38,26 @@ extension AttributeSyntax {
       arguments?.as(LabeledExprListSyntax.self)?.map(\.expression) ?? []
    }
 
-   var actionControl: TokenSyntax? {
-      guard let path = argumentsList.first?.as(KeyPathExprSyntax.self),
-         path.root == nil, path.components.count == 1,
-         case .property(let property) = path.components.first?.component,
-         property.declName.argumentNames == nil, property.genericArgumentClause == nil
-      else { return nil }
-      return property.declName.baseName.trimmed
+   var actionBinding: (controls: [TokenSyntax], event: ExprSyntax?)? {
+      guard let arguments = arguments?.as(LabeledExprListSyntax.self) else { return nil }
+      var controls: [TokenSyntax] = []
+      var event: ExprSyntax?
+      for argument in arguments {
+         if argument.label?.text == "for" {
+            event = argument.expression
+            continue
+         }
+         guard let path = argument.expression.as(KeyPathExprSyntax.self),
+            path.root == nil, path.components.count == 1,
+            case .property(let property) = path.components.first?.component,
+            property.declName.argumentNames == nil, property.genericArgumentClause == nil
+         else { return nil }
+         let name = property.declName.baseName.trimmed
+         if !controls.contains(where: { $0.text == name.text }) {
+            controls.append(name)
+         }
+      }
+      return controls.isEmpty ? nil : (controls, event)
    }
 }
 

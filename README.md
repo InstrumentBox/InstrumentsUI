@@ -44,7 +44,16 @@ final class FeedViewController: UIViewController {
 - `@Action(\._reload)` binds a parameterless, nonthrowing method to the private control named `_reload` in `FeedView`. The default event is `.touchUpInside`. Use `@Action(\._reload, for: .touchDown)` for a different event. An async handler runs in a `Task`. For manual `addTarget` registration, use `@Action` without arguments on a synchronous method to expose the selector.
 - Add `@Outlet private var _reload: UIButton` only if the controller needs to access the button directly. The view generates a reader for each private stored instance property without an accessor block. Its type must be visible in the module. The reader requires a key available in the controller's file. Helper names begin with `__`.
 
-An action takes a single property name. The generated code reads the current root's property as a `UIControl`, so a missing name or an incompatible type fails at compile time. When migrating from `@Action(\Self._reload)`, drop `Self` and remove the outlet if nothing else uses it.
+To share a handler across controls, list their names in one `@Action`. For example, if `FeedView` also has a private `_retry` button, both buttons can trigger the same reload.
+
+```swift
+@Action(\._reload, \._retry, for: .touchUpInside)
+private func reload() {
+   contentViewController.tableView.reloadData()
+}
+```
+
+The event applies to every listed control. Repeating a name in the same `@Action` registers the handler only once. Each path must name a property directly on the root view. The generated code reads each property as a `UIControl`, so a missing name or an incompatible type fails at compile time. When migrating from `@Action(\Self._reload)`, drop `Self` and remove the outlet if nothing else uses it.
 
 With `passController: true`, use the controller as a target in `setup(controller:)`. Reading `controller.view`, its typed getter or an outlet during setup can trigger recursive loading because the root view is still being initialized.
 

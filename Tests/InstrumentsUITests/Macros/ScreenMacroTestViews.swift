@@ -39,9 +39,11 @@ final class BindingView: UIView {
 @View
 final class ActionView: UIView {
    private let _button = UIButton()
+   private let _other = UIButton()
 
    private func setup() {
       addSubview(_button)
+      addSubview(_other)
    }
 }
 

@@ -60,11 +60,12 @@ public struct __ActionControls {
    public subscript(dynamicMember name: String) -> String { name }
 }
 
-/// Connects a parameterless method to a private control on the root view, as in `@Action(\._button)`.
-/// An outlet is optional. Async methods run in a task.
+/// Connects a parameterless method to one or more private controls on the root view.
+/// The same event applies to every control. Outlets are optional. Async methods run in a task.
 @attached(peer)
 public macro Action(
    _ path: KeyPath<__ActionControls, String>,
+   _ additionalPaths: KeyPath<__ActionControls, String>...,
    for event: UIControl.Event = .touchUpInside
 ) = #externalMacro(module: "InstrumentsUIMacros", type: "ActionMacro")
 
