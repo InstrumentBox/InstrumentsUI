@@ -28,6 +28,37 @@ import InstrumentsUI
 import Testing
 import UIKit
 
+private final class AppearanceProbe: UIViewController {
+   enum Event: Equatable {
+      case willAppear(Bool)
+      case didAppear(Bool)
+      case willDisappear(Bool)
+      case didDisappear(Bool)
+   }
+
+   var events: [Event] = []
+
+   override func viewWillAppear(_ animated: Bool) {
+      super.viewWillAppear(animated)
+      events.append(.willAppear(animated))
+   }
+
+   override func viewDidAppear(_ animated: Bool) {
+      super.viewDidAppear(animated)
+      events.append(.didAppear(animated))
+   }
+
+   override func viewWillDisappear(_ animated: Bool) {
+      super.viewWillDisappear(animated)
+      events.append(.willDisappear(animated))
+   }
+
+   override func viewDidDisappear(_ animated: Bool) {
+      super.viewDidDisappear(animated)
+      events.append(.didDisappear(animated))
+   }
+}
+
 @MainActor
 private final class TransitionSpy: NSObject, RootController.Delegate, UIViewControllerAnimatedTransitioning {
    struct Request: Equatable {
@@ -78,7 +109,7 @@ private final class TransitionSpy: NSObject, RootController.Delegate, UIViewCont
 @MainActor
 @Suite("Root controller transitions")
 struct RootControllerTransitionTests {
-   private let first = UIViewController()
+   private let first = AppearanceProbe()
    private let root: RootController
    private let spy = TransitionSpy()
 
@@ -87,6 +118,105 @@ struct RootControllerTransitionTests {
       root.delegate = spy
       root.view.frame = CGRect(x: 0, y: 0, width: 320, height: 480)
       root.view.layoutIfNeeded()
+   }
+
+   private func showRoot() {
+      root.beginAppearanceTransition(true, animated: false)
+      root.endAppearanceTransition()
+      #expect(first.events == [.willAppear(false), .didAppear(false)])
+      first.events.removeAll()
+   }
+
+   @Test("Child appearance follows the custom animator through completion or cancellation", arguments: [true, false])
+   func customAppearance(completed: Bool) throws {
+      showRoot()
+      let next = AppearanceProbe()
+      var results: [Bool] = []
+      root.setContentViewController(next, animated: true) { result in
+         results.append(result)
+         if completed {
+            #expect(first.events == [.willDisappear(true), .didDisappear(true)])
+            #expect(next.events == [.willAppear(true), .didAppear(true)])
+         } else {
+            #expect(first.events == [.willDisappear(true), .willAppear(true), .didAppear(true)])
+            #expect(next.events == [.willAppear(true), .willDisappear(true), .didDisappear(true)])
+         }
+      }
+      #expect(first.events == [.willDisappear(true)])
+      #expect(next.events == [.willAppear(true)])
+      let context = try #require(spy.context)
+      context.completeTransition(completed)
+      context.completeTransition(!completed)
+      #expect(results == [completed])
+   }
+
+   @Test("Child appearance follows the default animation and respects disabled animations", arguments: [true, false])
+   func defaultAppearance(animated: Bool) async {
+      showRoot()
+      root.delegate = nil
+      let next = AppearanceProbe()
+      let (outgoing, incoming) = await withCheckedContinuation { continuation in
+         let replace = {
+            root.setContentViewController(next, animated: true) { _ in
+               continuation.resume(returning: (first.events, next.events))
+            }
+         }
+         if animated {
+            replace()
+         } else {
+            UIView.performWithoutAnimation(replace)
+         }
+      }
+      #expect(outgoing == [.willDisappear(animated), .didDisappear(animated)])
+      #expect(incoming == [.willAppear(animated), .didAppear(animated)])
+   }
+
+   @Test("An offscreen transition leaves appearance to the next presentation of the root")
+   func offscreenAppearance() throws {
+      let next = AppearanceProbe()
+      root.setContentViewController(next, animated: true)
+      let context = try #require(spy.context)
+      context.completeTransition(true)
+      #expect(first.events.isEmpty)
+      #expect(next.events.isEmpty)
+      root.beginAppearanceTransition(true, animated: true)
+      root.endAppearanceTransition()
+      root.beginAppearanceTransition(false, animated: false)
+      root.endAppearanceTransition()
+      #expect(next.events == [.willAppear(true), .didAppear(true), .willDisappear(false), .didDisappear(false)])
+   }
+
+   @Test("A replacement during root appearance waits for the root before reporting didAppear")
+   func replaceWhileAppearing() throws {
+      root.beginAppearanceTransition(true, animated: true)
+      let next = AppearanceProbe()
+      root.setContentViewController(next, animated: true)
+      let context = try #require(spy.context)
+      context.completeTransition(true)
+      #expect(first.events == [.willAppear(true), .willDisappear(true), .didDisappear(true)])
+      #expect(next.events == [.willAppear(true)])
+      root.endAppearanceTransition()
+      #expect(next.events == [.willAppear(true), .didAppear(true)])
+   }
+
+   @Test("Hiding the root during a cancelled transition finishes both children once", arguments: [true, false])
+   func hideDuringCancellation(rootFinishesFirst: Bool) throws {
+      showRoot()
+      let next = AppearanceProbe()
+      root.setContentViewController(next, animated: true)
+      let context = try #require(spy.context)
+      root.beginAppearanceTransition(false, animated: true)
+      if rootFinishesFirst {
+         root.endAppearanceTransition()
+         context.completeTransition(false)
+      } else {
+         context.completeTransition(false)
+         root.endAppearanceTransition()
+      }
+      #expect(first.events == [.willDisappear(true), .didDisappear(true)])
+      #expect(next.events == [.willAppear(true), .willDisappear(true), .didDisappear(true)])
+      first.events.removeAll()
+      showRoot()
    }
 
    @Test("An animator can insert the destination and the root keeps it laid out after completion")
@@ -216,6 +346,7 @@ struct RootControllerTransitionTests {
 
    @Test("Removing and inserting content pass nil for the missing child")
    func removalAndInsertion() throws {
+      showRoot()
       var completions: [Bool] = []
       root.setContentViewController(nil, animated: true) { completions.append($0) }
       let removal = try #require(spy.context)
@@ -223,7 +354,10 @@ struct RootControllerTransitionTests {
       #expect(removal.viewController(forKey: .from) === first)
       #expect(removal.viewController(forKey: .to) == nil)
       #expect(removal.view(forKey: .to) == nil)
+      #expect(first.events == [.willDisappear(true)])
       removal.completeTransition(true)
+      #expect(first.events == [.willDisappear(true), .didDisappear(true)])
+      first.events.removeAll()
       #expect(root.children.isEmpty)
       #expect(first.view.superview == nil)
       #expect(completions == [true])
@@ -237,7 +371,9 @@ struct RootControllerTransitionTests {
       #expect(insertion.viewController(forKey: .from) == nil)
       #expect(insertion.view(forKey: .from) == nil)
       #expect(insertion.viewController(forKey: .to) === first)
+      #expect(first.events == [.willAppear(true)])
       insertion.completeTransition(true)
+      #expect(first.events == [.willAppear(true), .didAppear(true)])
       #expect(root.children == [first])
       #expect(completions == [true, true])
    }

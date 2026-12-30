@@ -34,6 +34,10 @@ open class RootController: UIViewController {
       let completion: (@MainActor (Bool) -> Void)?
    }
 
+   private enum _Visibility {
+      case hidden, appearing, visible, disappearing
+   }
+
    open weak var delegate: (any Delegate)?
 
    private lazy var _transitionView = RootTransitionView()
@@ -41,6 +45,8 @@ open class RootController: UIViewController {
    private var _isTransitioning = false
    private var _pendingTransition: _Transition?
    private var _activeContext: RootTransitionContext?
+   private var _visibility: _Visibility = .hidden
+   private var _pendingAppearances: [UIViewController] = []
 
    // MARK: - Init
 
@@ -93,6 +99,60 @@ open class RootController: UIViewController {
       }
       _updateSystemPreferences()
       _finishTransition()
+   }
+
+   // MARK: - Child Appearance
+
+   open override var shouldAutomaticallyForwardAppearanceMethods: Bool { false }
+
+   open override func viewWillAppear(_ animated: Bool) {
+      super.viewWillAppear(animated)
+      _visibility = .appearing
+      _beginAppearance(of: _contentViewController, appearing: true, animated: animated)
+   }
+
+   open override func viewDidAppear(_ animated: Bool) {
+      super.viewDidAppear(animated)
+      _visibility = .visible
+      if !_isTransitioning {
+         _endAppearances()
+      }
+   }
+
+   open override func viewWillDisappear(_ animated: Bool) {
+      super.viewWillDisappear(animated)
+      _visibility = .disappearing
+      _beginAppearance(of: _contentViewController, appearing: false, animated: animated)
+   }
+
+   open override func viewDidDisappear(_ animated: Bool) {
+      super.viewDidDisappear(animated)
+      _visibility = .hidden
+      _endAppearances()
+   }
+
+   private func _beginAppearance(of child: UIViewController?, appearing: Bool, animated: Bool) {
+      guard let child else { return }
+      // A reversal needs one end per child, in the order of the new transition.
+      _pendingAppearances.removeAll { $0 === child }
+      _pendingAppearances.append(child)
+      child.beginAppearanceTransition(appearing, animated: animated)
+   }
+
+   private func _switchAppearance(from previous: UIViewController?, to current: UIViewController?, animated: Bool) {
+      guard _visibility == .visible || _visibility == .appearing else { return }
+      _beginAppearance(of: previous, appearing: false, animated: animated)
+      _beginAppearance(of: current, appearing: true, animated: animated)
+   }
+
+   private func _endAppearances() {
+      // If the root itself is changing visibility, its did callback finishes the remaining child.
+      let deferred = _visibility == .appearing || _visibility == .disappearing ? _contentViewController : nil
+      let finished = _pendingAppearances.filter { $0 !== deferred }
+      _pendingAppearances.removeAll { $0 !== deferred }
+      for child in finished {
+         child.endAppearanceTransition()
+      }
    }
 
    // MARK: - System Preferences
@@ -234,6 +294,7 @@ open class RootController: UIViewController {
       }
       _updateSystemPreferences()
       let animated = transition.animated && UIView.areAnimationsEnabled
+      _switchAppearance(from: previous, to: current, animated: animated)
       if animated, let animator = _animator(from: previous, to: current) {
          _performCustomTransition(transition, from: previous, using: animator)
          return
@@ -257,6 +318,7 @@ open class RootController: UIViewController {
          }
       }
       let complete = { [self] in
+         _endAppearances()
          previous?.removeFromParent()
          current?.didMove(toParent: self)
          _didShowContent(transition, completed: true)
@@ -304,6 +366,7 @@ open class RootController: UIViewController {
          if !completed {
             _contentViewController = previous
             current?.willMove(toParent: nil)
+            _switchAppearance(from: current, to: previous, animated: true)
          }
          let removed = completed ? previous : current
          let visible = completed ? current : previous
@@ -312,6 +375,7 @@ open class RootController: UIViewController {
             _transitionView.embed(visible?.view)
             _transitionView.layoutIfNeeded()
          }
+         _endAppearances()
          removed?.removeFromParent()
          visible?.didMove(toParent: self)
          if !completed {

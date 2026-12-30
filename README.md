@@ -235,6 +235,8 @@ final class RootCoordinator: RootController.Delegate {
 
 The delegate receives `.insert` when the source is `nil`, `.replace` when both children exist, and `.remove` when the destination is `nil`. Returning `nil` selects the default animation. The root supports noninteractive transitions. The animator must call `completeTransition(_:)` even when the transition is cancelled.
 
+While the root is visible, child controllers receive `viewWillDisappear` and `viewWillAppear` before the animation starts. The matching `viewDidDisappear` and `viewDidAppear` run when the transition finishes, before the delegate receives `didShow`. Cancelling reverses the appearance callbacks so the original child receives `viewDidAppear`. The root manages these callbacks for both default and custom animations.
+
 Use `RootController.Delegate` for `willShow` and `didShow` notifications. On cancellation, `didShow` reports the restored child. Completion runs after `didShow` and reports whether the requested content was selected. During a transition only the last pending request is kept. Superseded requests complete with `false`.
 
 ## Colors
