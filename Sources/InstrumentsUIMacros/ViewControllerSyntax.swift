@@ -37,11 +37,24 @@ extension AttributeSyntax {
    var argumentsList: [ExprSyntax] {
       arguments?.as(LabeledExprListSyntax.self)?.map(\.expression) ?? []
    }
+
+   var actionControl: TokenSyntax? {
+      guard let path = argumentsList.first?.as(KeyPathExprSyntax.self),
+         path.root == nil, path.components.count == 1,
+         case .property(let property) = path.components.first?.component,
+         property.declName.argumentNames == nil, property.genericArgumentClause == nil
+      else { return nil }
+      return property.declName.baseName.trimmed
+   }
 }
 
 struct RootViewName {
    let type: String
    let property: String
+
+   func read(_ name: TokenSyntax) -> ExprSyntax {
+      "\(raw: type).__read\(name.trimmed)(self.\(raw: property), Self.__OutletAccess.__shared)"
+   }
 
    init(_ controller: ClassDeclSyntax) throws {
       let name = controller.name.text

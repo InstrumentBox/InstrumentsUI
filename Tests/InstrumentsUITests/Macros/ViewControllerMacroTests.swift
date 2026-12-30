@@ -74,7 +74,7 @@ struct ViewControllerMacroTests {
          @Controller(passController: true)
          final class ListViewController: UIViewController {
             @Outlet private var _button: UIButton
-            @Action(\Self._button) private func refresh() async {}
+            @Action(\._button) private func refresh() async {}
             @Action func cancel() {}
          }
          """#,
@@ -100,7 +100,8 @@ struct ViewControllerMacroTests {
 
             override func loadView() {
                view = ListView(controller: self)
-               self[keyPath: \Self._button].addAction(UIAction { [weak self] _ in
+               let __control_button: UIControl = ListView.__read_button(self.listView, Self.__OutletAccess.__shared)
+               __control_button.addAction(UIAction { [weak self] _ in
                      Task { [weak self] in
                         await self?.refresh()
                      }
@@ -113,6 +114,32 @@ struct ViewControllerMacroTests {
             "Outlet": OutletMacro.self,
             "Action": ActionMacro.self
          ],
+         indentationWidth: .spaces(3)
+      )
+   }
+
+   @Test("Action bindings require a single property on the root view")
+   func nestedActionPath() {
+      assertMacroExpansion(
+         #"""
+         @Controller
+         final class ListViewController: UIViewController {
+            @Action(\._toolbar._button) func refresh() {}
+         }
+         """#,
+         expandedSource: """
+         @Controller
+         final class ListViewController: UIViewController {
+            func refresh() {}
+         }
+         """,
+         diagnostics: [
+            DiagnosticSpec(
+               message: #"Use a single control name, for example @Action(\._button)"#,
+               line: 3, column: 4
+            )
+         ],
+         macros: ["Action": ActionMacro.self],
          indentationWidth: .spaces(3)
       )
    }

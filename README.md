@@ -29,9 +29,8 @@ final class FeedView: UIView {
 @Controller
 final class FeedViewController: UIViewController {
    @Child private let contentViewController = UITableViewController()
-   @Outlet private var _reload: UIButton
 
-   @Action(\Self._reload)
+   @Action(\._reload)
    private func reload() {
       contentViewController.tableView.reloadData()
    }
@@ -42,8 +41,10 @@ final class FeedViewController: UIViewController {
 
 - `@Child` marks an instance `let`. Arguments follow declaration order. Each label drops one leading underscore and shortens a trailing `ViewController` to `View`. For example, `_header` becomes `header:` and `_contentViewController` becomes `contentView:`. Use `@Controller(passController: true)` to pass `controller: self` first.
 - `@View` derives the initializer from one synchronous `setup` method and disables `init(coder:)` with a diagnostic suggesting the generated initializer. A parameterless `setup()` runs from `init(frame:)`. If the view declares an initializer, it handles its own setup.
-- `@Outlet` reads a matching private stored property from the current root. The view generates a reader for each private instance property without an accessor block. Its type must be visible in the module. The reader requires a key available in the controller's file. Helper names begin with `__`.
-- `@Action(\Self._reload)` binds a parameterless, nonthrowing method to `.touchUpInside`. Use `for:` for other events. An async handler runs in a `Task`. For manual `addTarget` registration, use `@Action` without arguments on a synchronous method to expose the selector.
+- `@Action(\._reload)` binds a parameterless, nonthrowing method to the private control named `_reload` in `FeedView`. The default event is `.touchUpInside`. Use `@Action(\._reload, for: .touchDown)` for a different event. An async handler runs in a `Task`. For manual `addTarget` registration, use `@Action` without arguments on a synchronous method to expose the selector.
+- Add `@Outlet private var _reload: UIButton` only if the controller needs to access the button directly. The view generates a reader for each private stored instance property without an accessor block. Its type must be visible in the module. The reader requires a key available in the controller's file. Helper names begin with `__`.
+
+An action takes a single property name. The generated code reads the current root's property as a `UIControl`, so a missing name or an incompatible type fails at compile time. When migrating from `@Action(\Self._reload)`, drop `Self` and remove the outlet if nothing else uses it.
 
 With `passController: true`, use the controller as a target in `setup(controller:)`. Reading `controller.view`, its typed getter or an outlet during setup can trigger recursive loading because the root view is still being initialized.
 

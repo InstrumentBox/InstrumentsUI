@@ -32,9 +32,24 @@ import UIKit
 final class BindingViewController: UIViewController {
    @Outlet private var _button: UIButton
 
-   @Action(\Self._button, for: .touchDown)
+   @Action(\._button, for: .touchDown)
    private func toggleSelection() {
       _button.isSelected.toggle()
+   }
+}
+
+@Controller
+final class ActionViewController: UIViewController {
+   private(set) var events: [UIControl.Event] = []
+
+   @Action(\._button)
+   private func tap() {
+      events.append(.touchUpInside)
+   }
+
+   @Action(\._button, for: .touchDown)
+   private func press() {
+      events.append(.touchDown)
    }
 }
 
@@ -97,6 +112,16 @@ struct ViewControllerIntegrationTests {
       next.sendActions(for: .touchDown)
       #expect(next.isSelected)
       #expect(button.isSelected)
+   }
+
+   @Test("Two actions share a private button without declaring an outlet")
+   func actionsWithoutOutlet() throws {
+      let controller = ActionViewController()
+      let button = try #require(controller.actionView.subviews.first as? UIButton)
+      button.sendActions(for: .touchDown)
+      #expect(controller.events == [.touchDown])
+      button.sendActions(for: .touchUpInside)
+      #expect(controller.events == [.touchDown, .touchUpInside])
    }
 
    @Test("Retaining the view does not retain the action target")

@@ -61,9 +61,7 @@ public struct OutletMacro: AccessorMacro {
       else {
          throw MacroExpansionErrorMessage("Use @Outlet on a single typed var without an initializer")
       }
-      return [
-         "get { \(raw: root.type).__read\(name.trimmed)(self.\(raw: root.property), Self.__OutletAccess.__shared) }"
-      ]
+      return ["get { \(root.read(name)) }"]
    }
 }
 
@@ -83,8 +81,12 @@ public struct ActionMacro: PeerMacro {
          throw MacroExpansionErrorMessage(
             "Use @Action on a nonthrowing instance method with no parameters or return clause")
       }
-      if node.argumentsList.isEmpty && method.signature.effectSpecifiers?.asyncSpecifier != nil {
-         throw MacroExpansionErrorMessage("An async action requires a control key path")
+      if node.argumentsList.isEmpty {
+         if method.signature.effectSpecifiers?.asyncSpecifier != nil {
+            throw MacroExpansionErrorMessage("An async action requires a control key path")
+         }
+      } else if node.actionControl == nil {
+         throw MacroExpansionErrorMessage(#"Use a single control name, for example @Action(\._button)"#)
       }
       return []
    }

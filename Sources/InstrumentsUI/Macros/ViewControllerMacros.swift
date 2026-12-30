@@ -54,10 +54,17 @@ public macro Outlet() = #externalMacro(module: "InstrumentsUIMacros", type: "Out
 @attached(peer)
 public macro Action() = #externalMacro(module: "InstrumentsUIMacros", type: "ActionMacro")
 
-/// Connects a parameterless method to a control on this controller. Async methods run in a task.
+/// Provides the implicit key path root for action names. The macro resolves the control at compile time.
+@dynamicMemberLookup
+public struct __ActionControls {
+   public subscript(dynamicMember name: String) -> String { name }
+}
+
+/// Connects a parameterless method to a private control on the root view, as in `@Action(\._button)`.
+/// An outlet is optional. Async methods run in a task.
 @attached(peer)
-public macro Action<Owner: UIViewController, Control: UIControl>(
-   _ path: KeyPath<Owner, Control>,
+public macro Action(
+   _ path: KeyPath<__ActionControls, String>,
    for event: UIControl.Event = .touchUpInside
 ) = #externalMacro(module: "InstrumentsUIMacros", type: "ActionMacro")
 

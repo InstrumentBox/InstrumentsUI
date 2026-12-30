@@ -84,18 +84,22 @@ public struct ControllerMacro: MemberMacro, MemberAttributeMacro {
       if !children.isEmpty {
          body.append("for __child in __newChildren { __child.didMove(toParent: self) }")
       }
+      var controls: Set<String> = []
       for member in members {
          guard let method = member.decl.as(FunctionDeclSyntax.self),
             let action = method.attributes.attribute("Action"),
-            let path = action.argumentsList.first
+            let name = action.actionControl
          else { continue }
 
+         if controls.insert(name.text).inserted {
+            body.append("let __control\(name): UIControl = \(root.read(name))")
+         }
          let event: ExprSyntax = action.argumentsList.dropFirst().first ?? ".touchUpInside"
          let call: ExprSyntax = method.signature.effectSpecifiers?.asyncSpecifier == nil
             ? "self?.\(method.name.trimmed)()"
             : "Task { [weak self] in await self?.\(method.name.trimmed)() }"
          body.append(
-            "self[keyPath: \(path)].addAction(UIAction { [weak self] _ in \(call) }, for: \(event))"
+            "__control\(name).addAction(UIAction { [weak self] _ in \(call) }, for: \(event))"
          )
       }
       return [
