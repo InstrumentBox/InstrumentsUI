@@ -1,0 +1,104 @@
+//
+//  ViewMacro.swift
+//
+//  Copyright © 2026 Aleksei Zaikin.
+//
+//  Permission is hereby granted, free of charge, to any person obtaining a copy
+//  of this software and associated documentation files (the "Software"), to deal
+//  in the Software without restriction, including without limitation the rights
+//  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+//  copies of the Software, and to permit persons to whom the Software is
+//  furnished to do so, subject to the following conditions:
+//
+//  The above copyright notice and this permission notice shall be included in
+//  all copies or substantial portions of the Software.
+//
+//  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+//  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+//  FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE
+//  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+//  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+//  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+//  THE SOFTWARE.
+//
+
+public import SwiftSyntax
+public import SwiftSyntaxMacros
+
+public struct ViewMacro: MemberMacro {
+   public static func expansion(
+      of node: AttributeSyntax,
+      providingMembersOf declaration: some DeclGroupSyntax,
+      conformingTo protocols: [TypeSyntax],
+      in context: some MacroExpansionContext
+   ) throws -> [DeclSyntax] {
+      guard let view = declaration.as(ClassDeclSyntax.self),
+         view.name.text.hasSuffix("View"), view.name.text != "View"
+      else {
+         throw MacroExpansionErrorMessage("Use @View on a class named SomeView paired with SomeViewController")
+      }
+      var readers: [DeclSyntax] = ["typealias __Controller = \(view.name.trimmed)Controller"]
+      for member in view.memberBlock.members {
+         guard let field = member.decl.as(VariableDeclSyntax.self),
+            field.modifiers.contains(where: { $0.name.text == "private" && $0.detail == nil }),
+            !field.modifiers.isTypeMember
+         else { continue }
+         for binding in field.bindings {
+            guard binding.accessorBlock == nil,
+               let name = binding.pattern.as(IdentifierPatternSyntax.self)?.identifier.trimmed
+            else { continue }
+            // Closure inference preserves the actual type, including properties without a type annotation.
+            readers.append(
+               """
+               static let __read\(name) = { (__view: \(view.name.trimmed), _: __Controller.__OutletAccess) in
+                  __view.\(name)
+               }
+               """)
+         }
+      }
+      return readers + (try initializers(for: view))
+   }
+
+   private static func initializers(for view: ClassDeclSyntax) throws -> [DeclSyntax] {
+      let members = view.memberBlock.members
+      guard !members.contains(where: { $0.decl.is(InitializerDeclSyntax.self) }) else { return [] }
+      let hooks = members.compactMap { $0.decl.as(FunctionDeclSyntax.self) }.filter {
+         $0.name.text == "setup" && !$0.modifiers.isTypeMember
+      }
+      guard let setup = hooks.first else { return [] }
+      guard hooks.count == 1, setup.signature.effectSpecifiers == nil,
+         setup.genericParameterClause == nil, setup.signature.returnClause == nil
+      else {
+         throw MacroExpansionErrorMessage(
+            "Declare one synchronous setup method or provide a custom initializer")
+      }
+      let clause = setup.signature.parameterClause
+      let forwarded = try clause.parameters.map { parameter -> String in
+         let label = parameter.firstName.text
+         let local = parameter.secondName?.text ?? label
+         guard label != "_", local != "_" else {
+            throw MacroExpansionErrorMessage(
+               "Use named parameters in setup for the generated view initializer")
+         }
+         return "\(label): \(local)"
+      }
+      let access = view.modifiers.publicAccess
+      let noArguments = forwarded.isEmpty
+      let signature = noArguments ? "override init(frame: CGRect = .zero)" : "init" + clause.trimmedDescription
+      let frame = noArguments ? "frame" : ".zero"
+      let labels = noArguments ? "frame:" : clause.parameters.map { $0.firstName.text + ":" }.joined()
+      let message = "Use \(view.name.text).init(\(labels)) instead."
+      return [
+         """
+         \(raw: access)\(raw: signature) {
+            super.init(frame: \(raw: frame))
+            self.setup(\(raw: forwarded.joined(separator: ", ")))
+         }
+         """,
+         """
+         @available(*, unavailable, message: \(literal: message))
+         \(raw: access)required init?(coder: NSCoder) { nil }
+         """,
+      ]
+   }
+}
