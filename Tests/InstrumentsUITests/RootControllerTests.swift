@@ -73,6 +73,17 @@ private final class RootChild: UIViewController {
    }
 }
 
+private final class LayoutProbe: UIView {
+   private(set) var firstLayoutWasAnimated: Bool?
+
+   override func layoutSubviews() {
+      super.layoutSubviews()
+      if firstLayoutWasAnimated == nil {
+         firstLayoutWasAnimated = UIView.areAnimationsEnabled && UIView.inheritedAnimationDuration > 0
+      }
+   }
+}
+
 @MainActor
 @Suite("Root controller")
 struct RootControllerTests {
@@ -327,6 +338,23 @@ struct RootControllerTests {
       #expect(root.children == [next])
       #expect(next.rootController === root)
       #expect(next.viewIfLoaded?.isDescendant(of: root.view) == true)
+   }
+
+   @Test("A cross-dissolve starts with the new child laid out at full size", arguments: [false, true])
+   func crossDissolveLayout(alreadyLaidOut: Bool) {
+      let root = RootController(contentViewController: UIViewController())
+      root.view.frame = CGRect(x: 0, y: 0, width: 320, height: 480)
+      if alreadyLaidOut {
+         root.view.layoutIfNeeded()
+      }
+      let next = UIViewController()
+      let content = LayoutProbe()
+      next.view = content
+
+      root.setContentViewController(next, animated: true)
+
+      #expect(content.frame == root.view.bounds)
+      #expect(content.firstLayoutWasAnimated == false)
    }
 
    @Test("Disabled animations finish before returning")

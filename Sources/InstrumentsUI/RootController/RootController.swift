@@ -249,9 +249,12 @@ open class RootController: UIViewController {
    ) {
       let current = transition.content
       let changes = { [self] in
-         previous?.viewIfLoaded?.removeFromSuperview()
-         _transitionView.embed(current?.view)
-         _transitionView.layoutIfNeeded()
+         // Keep the child's initial layout out of the container's cross-dissolve.
+         UIView.performWithoutAnimation {
+            previous?.viewIfLoaded?.removeFromSuperview()
+            _transitionView.embed(current?.view)
+            _transitionView.layoutIfNeeded()
+         }
       }
       let complete = { [self] in
          previous?.removeFromParent()
@@ -259,7 +262,7 @@ open class RootController: UIViewController {
          _didShowContent(transition, completed: true)
       }
       guard animated else {
-         UIView.performWithoutAnimation(changes)
+         changes()
          complete()
          return
       }
