@@ -34,11 +34,11 @@ let commonSwiftSettings: [SwiftSetting] = [
 let package = Package(
    name: "InstrumentsUI",
    platforms: [
-      .iOS(.v13),
-      .macOS(.v10_15),
-      .macCatalyst(.v13),
-      .tvOS(.v13),
-      .watchOS(.v6)
+      .iOS(.v18),
+      .macOS(.v15),
+      .macCatalyst(.v18),
+      .tvOS(.v18),
+      .watchOS(.v11)
    ],
    products: [
       .library(name: "InstrumentsUI", targets: ["InstrumentsUI"]),
