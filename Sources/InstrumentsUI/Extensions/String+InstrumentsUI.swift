@@ -48,7 +48,7 @@ extension String {
    ) -> CGSize {
       (self as NSString).boundingRect(
          with: size,
-         options: [.usesFontLeading, .truncatesLastVisibleLine],
+         options: [.usesLineFragmentOrigin, .usesFontLeading, .truncatesLastVisibleLine],
          attributes: attributes,
          context: nil
       ).size
