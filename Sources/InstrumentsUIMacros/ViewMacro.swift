@@ -92,6 +92,10 @@ public struct ViewMacro: MemberMacro {
          """
          \(raw: access)\(raw: signature) {
             super.init(frame: \(raw: frame))
+
+            #if !os(tvOS)
+            self.backgroundColor = .systemBackground
+            #endif
             self.setup(\(raw: forwarded.joined(separator: ", ")))
          }
          """,

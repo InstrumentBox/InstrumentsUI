@@ -49,7 +49,11 @@ final class ActionView: UIView {
 
 @View
 final class PairView: UIView {
+   private(set) var backgroundAtSetup: UIColor?
+
    private func setup(headerView top: UIView, otherView bottom: UIView) {
+      backgroundAtSetup = backgroundColor
+      backgroundColor = .orange
       addSubview(top)
       addSubview(bottom)
    }

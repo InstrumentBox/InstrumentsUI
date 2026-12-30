@@ -94,6 +94,16 @@ final class ChildProbe: UIViewController {
 @MainActor
 @Suite("View controller macros")
 struct ViewControllerIntegrationTests {
+#if !os(tvOS)
+   @Test("The view starts with the system background and setup can override it")
+   func defaultBackground() {
+      #expect(BindingView().backgroundColor == UIColor.systemBackground)
+      let view = PairView(headerView: UIView(), otherView: UIView())
+      #expect(view.backgroundAtSetup == UIColor.systemBackground)
+      #expect(view.backgroundColor == UIColor.orange)
+   }
+#endif
+
    @Test("The private outlet and action follow the lazily loaded root view")
    func action() throws {
       let controller = BindingViewController()

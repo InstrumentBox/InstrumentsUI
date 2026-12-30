@@ -53,6 +53,10 @@ struct ViewControllerMacroTests {
 
             init(header top: UIView, content: UIView) {
                super.init(frame: .zero)
+
+               #if !os(tvOS)
+               self.backgroundColor = .systemBackground
+               #endif
                self.setup(header: top, content: content)
             }
 
