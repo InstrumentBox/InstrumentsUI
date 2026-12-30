@@ -46,7 +46,8 @@ public macro Controller(passController: Bool = false) = #externalMacro(
 @attached(peer)
 public macro Child() = #externalMacro(module: "InstrumentsUIMacros", type: "ChildMacro")
 
-/// Reads the same-named private stored property of the current root view.
+/// Reads a private stored property of the current root view.
+/// The name can omit one leading underscore. An exact name takes precedence.
 @attached(accessor)
 public macro Outlet() = #externalMacro(module: "InstrumentsUIMacros", type: "OutletMacro")
 
@@ -61,6 +62,8 @@ public struct __ActionControls {
 }
 
 /// Connects a parameterless method to one or more private controls on the root view.
+/// Each path can omit one leading underscore. An exact name takes precedence.
+/// Multiple paths to the same control trigger the handler once per event.
 /// The same event applies to every control. Outlets are optional. Async methods run in a task.
 @attached(peer)
 public macro Action(

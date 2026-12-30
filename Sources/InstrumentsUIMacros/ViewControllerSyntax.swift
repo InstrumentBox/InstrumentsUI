@@ -25,6 +25,13 @@
 import SwiftSyntax
 import SwiftSyntaxMacros
 
+extension TokenSyntax {
+   // Generated identifiers use the unescaped name, even for a Swift keyword.
+   var bindingName: String {
+      Identifier(self)?.name ?? text
+   }
+}
+
 extension AttributeListSyntax {
    func attribute(_ name: String) -> AttributeSyntax? {
       compactMap { $0.as(AttributeSyntax.self) }.first {
@@ -38,9 +45,9 @@ extension AttributeSyntax {
       arguments?.as(LabeledExprListSyntax.self)?.map(\.expression) ?? []
    }
 
-   var actionBinding: (controls: [TokenSyntax], event: ExprSyntax?)? {
+   var actionBinding: (controls: [String], event: ExprSyntax?)? {
       guard let arguments = arguments?.as(LabeledExprListSyntax.self) else { return nil }
-      var controls: [TokenSyntax] = []
+      var controls: [String] = []
       var event: ExprSyntax?
       for argument in arguments {
          if argument.label?.text == "for" {
@@ -52,8 +59,8 @@ extension AttributeSyntax {
             case .property(let property) = path.components.first?.component,
             property.declName.argumentNames == nil, property.genericArgumentClause == nil
          else { return nil }
-         let name = property.declName.baseName.trimmed
-         if !controls.contains(where: { $0.text == name.text }) {
+         let name = property.declName.baseName.bindingName
+         if !controls.contains(name) {
             controls.append(name)
          }
       }
@@ -65,8 +72,8 @@ struct RootViewName {
    let type: String
    let property: String
 
-   func read(_ name: TokenSyntax) -> ExprSyntax {
-      "\(raw: type).__read\(name.trimmed)(self.\(raw: property), Self.__OutletAccess.__shared)"
+   func read(_ name: String) -> ExprSyntax {
+      "\(raw: type).__read\(raw: name)(self.\(raw: property), Self.__OutletAccess.__shared)"
    }
 
    init(_ controller: ClassDeclSyntax) throws {

@@ -51,6 +51,8 @@ struct ViewControllerMacroTests {
                __view._button
             }
 
+            static let __readbutton = __read_button
+
             init(header top: UIView, content: UIView) {
                super.init(frame: .zero)
 
@@ -71,22 +73,22 @@ struct ViewControllerMacroTests {
       )
    }
 
-   @Test("One async action can bind controls with and without outlets alongside a manual selector")
+   @Test("An async action can bind an escaped outlet name and another control alongside a manual selector")
    func controller() {
       assertMacroExpansion(
          #"""
          @Controller(passController: true)
          final class ListViewController: UIViewController {
-            @Outlet private var _button: UIButton
-            @Action(\._button, \._retry, \._button) private func refresh() async {}
+            @Outlet private var `switch`: UISwitch
+            @Action(\.`switch`, \._retry, \.`switch`) private func refresh() async {}
             @Action func cancel() {}
          }
          """#,
          expandedSource: #"""
          final class ListViewController: UIViewController {
-            private var _button: UIButton {
+            private var `switch`: UISwitch {
                get {
-                  ListView.__read_button(self.listView, Self.__OutletAccess.__shared)
+                  ListView.__readswitch(self.listView, Self.__OutletAccess.__shared)
                }
             }
             private func refresh() async {}
@@ -104,18 +106,15 @@ struct ViewControllerMacroTests {
 
             override func loadView() {
                view = ListView(controller: self)
-               let __control_button: UIControl = ListView.__read_button(self.listView, Self.__OutletAccess.__shared)
-               __control_button.addAction(UIAction { [weak self] _ in
-                     Task { [weak self] in
-                        await self?.refresh()
-                     }
-                  }, for: .touchUpInside)
+               let __macro_local_8__actionfMu_ = UIAction { [weak self] _ in
+                  Task { [weak self] in
+                     await self?.refresh()
+                  }
+               }
+               let __controlswitch: UIControl = ListView.__readswitch(self.listView, Self.__OutletAccess.__shared)
+               __controlswitch.addAction(__macro_local_8__actionfMu_, for: .touchUpInside)
                let __control_retry: UIControl = ListView.__read_retry(self.listView, Self.__OutletAccess.__shared)
-               __control_retry.addAction(UIAction { [weak self] _ in
-                     Task { [weak self] in
-                        await self?.refresh()
-                     }
-                  }, for: .touchUpInside)
+               __control_retry.addAction(__macro_local_8__actionfMu_, for: .touchUpInside)
             }
          }
          """#,
@@ -145,7 +144,7 @@ struct ViewControllerMacroTests {
          """,
          diagnostics: [
             DiagnosticSpec(
-               message: #"Each @Action path must name a control directly, for example \._button"#,
+               message: #"Each @Action path must name a control directly, for example \.button"#,
                line: 3, column: 4
             )
          ],

@@ -99,13 +99,14 @@ public struct ControllerMacro: MemberMacro, MemberAttributeMacro {
          let call: ExprSyntax = method.signature.effectSpecifiers?.asyncSpecifier == nil
             ? "self?.\(method.name.trimmed)()"
             : "Task { [weak self] in await self?.\(method.name.trimmed)() }"
+         // UIControl deduplicates the same action when two paths resolve to one control.
+         let action = context.makeUniqueName("__action")
+         body.append("let \(action) = UIAction { [weak self] _ in \(call) }")
          for name in binding.controls {
-            if controls.insert(name.text).inserted {
-               body.append("let __control\(name): UIControl = \(root.read(name))")
+            if controls.insert(name).inserted {
+               body.append("let __control\(raw: name): UIControl = \(root.read(name))")
             }
-            body.append(
-               "__control\(name).addAction(UIAction { [weak self] _ in \(call) }, for: \(event))"
-            )
+            body.append("__control\(raw: name).addAction(\(action), for: \(event))")
          }
       }
       return [

@@ -38,6 +38,7 @@ public struct ViewMacro: MemberMacro {
          throw MacroExpansionErrorMessage("Use @View on a class named SomeView paired with SomeViewController")
       }
       var readers: [DeclSyntax] = ["typealias __Controller = \(view.name.trimmed)Controller"]
+      var names: Set<String> = []
       for member in view.memberBlock.members {
          guard let field = member.decl.as(VariableDeclSyntax.self),
             field.modifiers.contains(where: { $0.name.text == "private" && $0.detail == nil }),
@@ -45,16 +46,24 @@ public struct ViewMacro: MemberMacro {
          else { continue }
          for binding in field.bindings {
             guard binding.accessorBlock == nil,
-               let name = binding.pattern.as(IdentifierPatternSyntax.self)?.identifier.trimmed
+               let identifier = binding.pattern.as(IdentifierPatternSyntax.self)?.identifier.trimmed
             else { continue }
+            let name = identifier.bindingName
+            names.insert(name)
             // Closure inference preserves the actual type, including properties without a type annotation.
             readers.append(
                """
-               static let __read\(name) = { (__view: \(view.name.trimmed), _: __Controller.__OutletAccess) in
-                  __view.\(name)
+               static let __read\(raw: name) = { (__view: \(view.name.trimmed), _: __Controller.__OutletAccess) in
+                  __view.\(identifier)
                }
                """)
          }
+      }
+      // Resolve aliases after collecting every exact name, regardless of declaration order.
+      for name in names.sorted() where name.hasPrefix("_") {
+         let alias = String(name.dropFirst())
+         guard !alias.isEmpty, !names.contains(alias) else { continue }
+         readers.append("static let __read\(raw: alias) = __read\(raw: name)")
       }
       return readers + (try initializers(for: view))
    }

@@ -30,11 +30,11 @@ import UIKit
 
 @Controller
 final class BindingViewController: UIViewController {
-   @Outlet private var _button: UIButton
+   @Outlet private var button: UIButton
 
-   @Action(\._button, for: .touchDown)
+   @Action(\.button, for: .touchDown)
    private func toggleSelection() {
-      _button.isSelected.toggle()
+      button.isSelected.toggle()
    }
 }
 
@@ -42,14 +42,30 @@ final class BindingViewController: UIViewController {
 final class ActionViewController: UIViewController {
    private(set) var events: [UIControl.Event] = []
 
-   @Action(\._button, \._other)
+   @Action(\.button, \._button, \.view)
    private func tap() {
       events.append(.touchUpInside)
    }
 
-   @Action(\._button, \._other, for: .touchDown)
+   @Action(\._button, \._view, for: .touchDown)
    private func press() {
       events.append(.touchDown)
+   }
+}
+
+@Controller
+final class ExactNameViewController: UIViewController {
+   @Outlet var _button: UIButton
+   @Outlet var button: UIButton
+
+   @Action(\.button)
+   private func selectButton() {
+      button.isSelected = true
+   }
+
+   @Action(\.button, \._button, for: .touchDown)
+   private func toggleSelection() {
+      button.isSelected.toggle()
    }
 }
 
@@ -104,7 +120,7 @@ struct ViewControllerIntegrationTests {
    }
 #endif
 
-   @Test("The private outlet and action follow the lazily loaded root view")
+   @Test("Outlets and actions can omit a leading underscore across view reloads")
    func action() throws {
       let controller = BindingViewController()
       #expect(!controller.isViewLoaded)
@@ -124,17 +140,17 @@ struct ViewControllerIntegrationTests {
       #expect(button.isSelected)
    }
 
-   @Test("Both private buttons trigger each action once before and after reload without outlets")
+   @Test("Listing a control and its alias registers the action only once without outlets")
    func actionsWithoutOutlet() throws {
       let controller = ActionViewController()
       var expected: [UIControl.Event] = []
 
       func checkActions(in view: ActionView) throws {
-         let buttons = view.subviews.compactMap { $0 as? UIButton }
-         try #require(buttons.count == 2)
-         for button in buttons {
+         let controls = view.subviews.compactMap { $0 as? UIControl }
+         try #require(controls.count == 2)
+         for control in controls {
             for event in [UIControl.Event.touchDown, .touchUpInside] {
-               button.sendActions(for: event)
+               control.sendActions(for: event)
                expected.append(event)
                #expect(controller.events == expected)
             }
@@ -147,6 +163,22 @@ struct ViewControllerIntegrationTests {
       let next = controller.actionView
       #expect(next !== root)
       try checkActions(in: next)
+   }
+
+   @Test("Exact names take priority over aliases for both outlets and actions")
+   func exactNames() {
+      let controller = ExactNameViewController()
+      let root = controller.exactNameView
+      #expect(root.subviews == [controller._button, controller.button])
+      controller._button.sendActions(for: .touchUpInside)
+      #expect(!controller.button.isSelected)
+      controller.button.sendActions(for: .touchUpInside)
+      #expect(controller.button.isSelected)
+
+      controller._button.sendActions(for: .touchDown)
+      #expect(!controller.button.isSelected)
+      controller.button.sendActions(for: .touchDown)
+      #expect(controller.button.isSelected)
    }
 
    @Test("Retaining the view does not retain the action target")

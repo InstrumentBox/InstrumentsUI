@@ -61,7 +61,7 @@ public struct OutletMacro: AccessorMacro {
       else {
          throw MacroExpansionErrorMessage("Use @Outlet on a single typed var without an initializer")
       }
-      return ["get { \(root.read(name)) }"]
+      return ["get { \(root.read(name.bindingName)) }"]
    }
 }
 
@@ -86,7 +86,7 @@ public struct ActionMacro: PeerMacro {
             throw MacroExpansionErrorMessage("An async action requires a control key path")
          }
       } else if node.actionBinding == nil {
-         throw MacroExpansionErrorMessage(#"Each @Action path must name a control directly, for example \._button"#)
+         throw MacroExpansionErrorMessage(#"Each @Action path must name a control directly, for example \.button"#)
       }
       return []
    }
